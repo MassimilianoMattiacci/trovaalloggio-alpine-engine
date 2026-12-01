@@ -1,0 +1,1433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alpine Ski Arbitrage &amp; Hidden Gems Explorer — Live Demo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <style>
+:root {
+    --bg-dark: #090d16;
+    --bg-surface: #111827;
+    --bg-card: rgba(30, 41, 59, 0.7);
+    --bg-card-hover: rgba(30, 41, 59, 0.95);
+    --border-color: rgba(255, 255, 255, 0.08);
+    --border-highlight: rgba(56, 189, 248, 0.3);
+    
+    --primary: #38bdf8;
+    --primary-glow: rgba(56, 189, 248, 0.25);
+    --accent: #f59e0b;
+    --success: #10b981;
+    --success-bg: rgba(16, 185, 129, 0.15);
+    
+    --text-main: #f8fafc;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+    
+    --radius-sm: 8px;
+    --radius-md: 14px;
+    --radius-lg: 20px;
+    --font-heading: 'Outfit', sans-serif;
+    --font-body: 'Plus Jakarta Sans', sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    font-family: var(--font-body);
+    height: 100vh;
+    overflow: hidden;
+}
+
+.app-layout {
+    display: flex;
+    height: 100vh;
+    width: 100vw;
+}
+
+/* Sidebar Styles */
+.sidebar {
+    width: 520px;
+    min-width: 440px;
+    height: 100vh;
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border-color);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    z-index: 1000;
+    box-shadow: 10px 0 30px rgba(0, 0, 0, 0.4);
+}
+
+.sidebar::-webkit-scrollbar {
+    width: 6px;
+}
+.sidebar::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 4px;
+}
+
+/* Header */
+.app-header {
+    padding: 24px;
+    background: linear-gradient(180deg, rgba(15, 23, 42, 0.9) 0%, rgba(15, 23, 42, 0) 100%);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.brand-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.brand-icon {
+    font-size: 32px;
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid var(--border-highlight);
+    border-radius: var(--radius-md);
+    padding: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.brand-title {
+    font-family: var(--font-heading);
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+.brand-title span {
+    color: var(--primary);
+}
+
+.brand-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 3px;
+}
+
+/* Search Form */
+.search-panel {
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.form-group label {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.form-control, .form-control-sm {
+    background: rgba(15, 23, 42, 0.8);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    color: var(--text-main);
+    padding: 10px 14px;
+    font-family: var(--font-body);
+    font-size: 14px;
+    transition: all 0.2s ease;
+}
+
+.form-control-sm {
+    padding: 6px 10px;
+    font-size: 13px;
+}
+
+.form-control:focus, .form-control-sm:focus {
+    outline: none;
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px var(--primary-glow);
+}
+
+.hint-text {
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.4;
+}
+
+/* Search Mode Switcher Tabs */
+.search-mode-tabs {
+    display: flex;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 4px;
+    gap: 4px;
+    margin-bottom: 12px;
+}
+
+.mode-tab {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    font-family: var(--font-body);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: center;
+}
+
+.mode-tab:hover {
+    color: var(--text-main);
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.mode-tab.active {
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.25) 0%, rgba(56, 189, 248, 0.1) 100%);
+    color: var(--primary);
+    border: 1px solid var(--border-highlight);
+    box-shadow: 0 2px 8px rgba(56, 189, 248, 0.15);
+}
+
+/* Sampling Box */
+.sampling-box {
+    background: rgba(245, 158, 11, 0.05);
+    border: 1px dashed rgba(245, 158, 11, 0.3);
+    padding: 12px;
+    border-radius: var(--radius-sm);
+}
+
+.macro-estimate-badge {
+    background: rgba(56, 189, 248, 0.1);
+    border: 1px solid rgba(56, 189, 248, 0.2);
+    border-radius: 6px;
+    padding: 6px 10px;
+    font-size: 11px;
+    color: var(--text-main);
+    margin: 8px 0 4px 0;
+}
+
+.macro-estimate-badge strong {
+    color: var(--primary);
+}
+
+/* Flex Dates Box */
+.flex-dates-box {
+    background: rgba(56, 189, 248, 0.05);
+    border: 1px dashed rgba(56, 189, 248, 0.3);
+    padding: 12px;
+    border-radius: var(--radius-sm);
+}
+
+/* Property Type & Kitchen Box */
+.property-type-box {
+    background: rgba(16, 185, 129, 0.06);
+    border: 1px dashed rgba(16, 185, 129, 0.35);
+    padding: 12px;
+    border-radius: var(--radius-sm);
+}
+
+.flex-dates-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.badge-pill {
+    background: var(--primary-glow);
+    color: var(--primary);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 20px;
+}
+
+/* Guests & Children */
+.btn-secondary {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--border-color);
+    color: var(--text-main);
+    padding: 9px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-secondary:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.children-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.child-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid var(--border-color);
+    border-radius: 20px;
+    padding: 4px 10px;
+    font-size: 12px;
+}
+
+.child-tag select {
+    background: transparent;
+    border: none;
+    color: var(--primary);
+    font-weight: 700;
+    outline: none;
+    cursor: pointer;
+}
+
+.child-tag .remove-child {
+    cursor: pointer;
+    color: #ef4444;
+    font-weight: bold;
+    margin-left: 4px;
+}
+
+/* Isochrone Slider */
+.isochrone-box {
+    background: rgba(15, 23, 42, 0.6);
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
+}
+
+.slider-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.slider-val {
+    font-family: var(--font-heading);
+    font-weight: 700;
+    color: var(--accent);
+    font-size: 15px;
+}
+
+input[type=range] {
+    -webkit-appearance: none;
+    width: 100%;
+    background: rgba(255, 255, 255, 0.1);
+    height: 6px;
+    border-radius: 3px;
+    margin: 8px 0;
+}
+
+input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    height: 18px;
+    width: 18px;
+    border-radius: 50%;
+    background: var(--accent);
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(245, 158, 11, 0.6);
+}
+
+.slider-labels {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--text-dim);
+}
+
+/* Primary Button */
+.btn-primary {
+    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+    border: none;
+    border-radius: var(--radius-sm);
+    color: #fff;
+    padding: 14px;
+    font-family: var(--font-heading);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(2, 132, 199, 0.35);
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.btn-primary:hover {
+    background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+    box-shadow: 0 6px 20px rgba(56, 189, 248, 0.45);
+    transform: translateY(-1px);
+}
+
+.btn-primary:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+/* Results Header */
+.results-header {
+    padding: 14px 24px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: rgba(15, 23, 42, 0.95);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.count-badge {
+    background: var(--success-bg);
+    color: var(--success);
+    font-weight: 700;
+    font-size: 13px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.sort-controls {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+/* Flexible slots pills */
+.slots-container {
+    padding: 14px 24px;
+    background: rgba(15, 23, 42, 0.75);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.slots-header-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+}
+
+.slots-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.btn-clear-slot {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--border-color);
+    color: var(--text-main);
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 4px;
+    padding: 3px 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-clear-slot:hover {
+    background: var(--primary);
+    color: #000;
+}
+
+/* Seasonal Highlight Banner */
+.seasonal-highlight-banner {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.18) 0%, rgba(6, 78, 59, 0.35) 100%);
+    border: 1px solid rgba(16, 185, 129, 0.4);
+    border-radius: var(--radius-md);
+    padding: 10px 14px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    box-shadow: 0 4px 15px rgba(16, 185, 129, 0.15);
+}
+
+.highlight-icon {
+    font-size: 24px;
+    background: rgba(16, 185, 129, 0.2);
+    border-radius: 50%;
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.highlight-badge-tag {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    color: #34d399;
+    text-transform: uppercase;
+}
+
+.highlight-title {
+    font-weight: 700;
+    font-size: 13px;
+    color: #fff;
+    margin: 2px 0;
+}
+
+.highlight-desc {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.highlight-desc strong {
+    color: #a7f3d0;
+}
+
+.slots-pills {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    padding-bottom: 6px;
+}
+
+.slots-pills::-webkit-scrollbar {
+    height: 4px;
+}
+.slots-pills::-webkit-scrollbar-thumb {
+    background: var(--border-color);
+    border-radius: 4px;
+}
+
+.slot-pill {
+    flex: 0 0 auto;
+    background: rgba(30, 41, 59, 0.6);
+    border: 1px solid var(--border-color);
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    font-size: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.slot-pill:hover {
+    background: rgba(56, 189, 248, 0.1);
+    border-color: var(--primary-glow);
+}
+
+.slot-pill.active {
+    background: rgba(56, 189, 248, 0.2);
+    border-color: var(--primary);
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.25);
+}
+
+.slot-pill.best-deal-slot {
+    border-color: rgba(16, 185, 129, 0.5);
+    background: rgba(16, 185, 129, 0.1);
+}
+
+.slot-pill.best-deal-slot .slot-price {
+    color: #34d399;
+}
+
+.slot-pill .slot-dates {
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.slot-pill .slot-price {
+    color: var(--accent);
+    font-weight: 700;
+    margin-top: 2px;
+}
+
+/* Results Cards List */
+.results-list {
+    flex: 1;
+    padding: 16px 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.empty-state {
+    padding: 40px 20px;
+    text-align: center;
+    color: var(--text-muted);
+}
+
+.empty-icon {
+    font-size: 48px;
+    margin-bottom: 12px;
+}
+
+.empty-state h3 {
+    font-family: var(--font-heading);
+    color: var(--text-main);
+    margin-bottom: 8px;
+}
+
+.empty-state p {
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+/* Hotel Card */
+.hotel-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 16px;
+    backdrop-filter: blur(12px);
+    transition: all 0.25s ease;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    cursor: pointer;
+    position: relative;
+}
+
+.hotel-card:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--border-highlight);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+}
+
+.hotel-card.highlighted {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 2px var(--primary-glow);
+}
+
+.card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.hotel-name {
+    font-family: var(--font-heading);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-main);
+    line-height: 1.3;
+}
+
+.smart-badge {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: #fff;
+    font-family: var(--font-heading);
+    font-size: 13px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 20px;
+    white-space: nowrap;
+    box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+}
+
+.card-meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+}
+
+.meta-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid var(--border-color);
+    padding: 3px 8px;
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+}
+
+.meta-pill.pill-drive {
+    background: rgba(245, 158, 11, 0.12);
+    border-color: rgba(245, 158, 11, 0.3);
+    color: #fbbf24;
+    font-weight: 600;
+}
+
+.meta-pill.pill-resort {
+    background: rgba(56, 189, 248, 0.1);
+    border-color: rgba(56, 189, 248, 0.3);
+    color: var(--primary);
+    font-weight: 600;
+}
+
+.meta-pill.pill-kitchen {
+    background: rgba(16, 185, 129, 0.18);
+    border-color: rgba(16, 185, 129, 0.45);
+    color: #34d399;
+    font-weight: 700;
+}
+
+.card-bottom {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.price-box {
+    display: flex;
+    flex-direction: column;
+}
+
+.price-total {
+    font-family: var(--font-heading);
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--text-main);
+}
+
+.price-per-night {
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+.book-btn {
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--border-color);
+    color: var(--primary);
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.book-btn:hover {
+    background: var(--primary);
+    color: #000;
+    border-color: var(--primary);
+}
+
+/* Map Area */
+.main-map-area {
+    flex: 1;
+    height: 100vh;
+    position: relative;
+}
+
+.map-view {
+    width: 100%;
+    height: 100%;
+}
+
+.map-legend {
+    position: absolute;
+    bottom: 24px;
+    right: 24px;
+    background: rgba(15, 23, 42, 0.85);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 12px 16px;
+    backdrop-filter: blur(10px);
+    z-index: 1000;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 12px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-main);
+}
+
+.dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+.dot-green { background: #10b981; }
+.dot-amber { background: #f59e0b; }
+.dot-blue { background: #38bdf8; }
+.dot-hub { background: #ec4899; box-shadow: 0 0 6px #ec4899; }
+
+/* Custom Leaflet Map Pins */
+.custom-hotel-marker {
+    background: var(--bg-surface);
+    border: 2px solid var(--primary);
+    border-radius: 20px;
+    color: #fff;
+    font-family: var(--font-heading);
+    font-weight: 700;
+    font-size: 11px;
+    padding: 3px 8px;
+    white-space: nowrap;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.5);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.custom-hotel-marker.top-deal {
+    border-color: #10b981;
+    background: #064e3b;
+    color: #a7f3d0;
+}
+
+.custom-hub-marker {
+    background: #ec4899;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    width: 24px;
+    height: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    box-shadow: 0 0 12px rgba(236, 72, 153, 0.8);
+}
+
+/* Layer Switcher Styling */
+.leaflet-control-layers {
+    background: rgba(15, 23, 42, 0.9) !important;
+    border: 1px solid var(--border-color) !important;
+    border-radius: var(--radius-md) !important;
+    color: var(--text-main) !important;
+    backdrop-filter: blur(10px) !important;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5) !important;
+    font-family: var(--font-body) !important;
+    padding: 8px 12px !important;
+}
+
+.leaflet-control-layers-expanded {
+    color: var(--text-main) !important;
+}
+
+.leaflet-control-layers label {
+    margin-bottom: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-main);
+}
+
+.leaflet-control-layers input[type="radio"] {
+    accent-color: var(--primary);
+    cursor: pointer;
+}
+
+/* Hidden Gems Styles */
+.gems-intro-card {
+    background: linear-gradient(135deg, rgba(168, 85, 247, 0.15) 0%, rgba(59, 130, 246, 0.15) 100%);
+    border: 1px solid rgba(168, 85, 247, 0.35);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    margin-bottom: 12px;
+}
+
+.gems-intro-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #c084fc;
+    margin-bottom: 4px;
+}
+
+.gem-scan-btn {
+    background: linear-gradient(135deg, #a855f7 0%, #6366f1 100%);
+    color: #ffffff;
+    border: none;
+    border-radius: var(--radius-sm);
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.gem-scan-btn:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(168, 85, 247, 0.4);
+}
+
+.gem-scan-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.gem-slots-matrix {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.gem-slot-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+    padding: 8px 12px;
+    font-size: 12px;
+}
+
+.gem-slot-row.available {
+    border-color: rgba(16, 185, 129, 0.4);
+    background: rgba(16, 185, 129, 0.08);
+}
+
+.gem-slot-row.sold-out {
+    border-color: rgba(239, 68, 68, 0.2);
+    opacity: 0.75;
+}
+
+.gem-slot-info {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.gem-slot-dates {
+    font-weight: 600;
+    color: var(--text-main);
+}
+
+.gem-slot-status {
+    font-size: 11px;
+}
+
+.gem-slot-status.text-green {
+    color: #34d399;
+}
+
+.gem-slot-status.text-red {
+    color: #f87171;
+}
+
+.gem-slot-action a {
+    color: var(--primary);
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 11px;
+    padding: 4px 8px;
+    border-radius: 4px;
+    background: rgba(56, 189, 248, 0.1);
+    transition: all 0.2s;
+}
+
+.gem-slot-action a:hover {
+    background: var(--primary);
+    color: #000;
+}
+
+
+
+/* Live Scan Progress & Transparent Warnings */
+.live-progress-box {
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid rgba(56, 189, 248, 0.3);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.live-progress-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11.5px;
+    color: var(--text-muted);
+    gap: 8px;
+}
+
+.live-progress-top strong {
+    color: var(--primary);
+}
+
+.live-progress-track {
+    width: 100%;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.live-progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #0284c7, #38bdf8);
+    transition: width 0.35s ease;
+}
+
+.search-warnings-banner {
+    background: rgba(245, 158, 11, 0.12);
+    border: 1px solid rgba(245, 158, 11, 0.4);
+    color: #fde68a;
+    border-radius: var(--radius-sm);
+    padding: 9px 12px;
+    font-size: 11.5px;
+    line-height: 1.45;
+}
+
+    .demo-banner {
+        background: linear-gradient(135deg, rgba(56, 189, 248, 0.16) 0%, rgba(16, 185, 129, 0.14) 100%);
+        border: 1px solid rgba(56, 189, 248, 0.35);
+        border-radius: var(--radius-sm);
+        padding: 10px 12px;
+        font-size: 11.5px;
+        line-height: 1.45;
+        color: #e2e8f0;
+    }
+    .demo-banner strong {
+        color: #38bdf8;
+    }
+    .aid-box {
+        background: rgba(16, 185, 129, 0.08);
+        border: 1px dashed rgba(16, 185, 129, 0.38);
+        border-radius: var(--radius-sm);
+        padding: 10px 12px;
+    }
+    @media (max-width: 900px) {
+        body { overflow: auto; height: auto; }
+        .app-layout { flex-direction: column; height: auto; }
+        .sidebar { width: 100%; min-width: 0; height: auto; overflow-y: visible; }
+        .main-map-area { width: 100%; height: 60vh; min-height: 380px; }
+    }
+    </style>
+</head>
+<body>
+    <div class="app-layout">
+        <aside class="sidebar">
+            <header class="app-header">
+                <div class="brand-row">
+                    <div class="brand-icon">🏔️</div>
+                    <div>
+                        <h1 class="brand-title">Alpine Arbitrage <span>Explorer</span></h1>
+                        <p class="brand-sub">Live Interactive Demo · Hairpin Isochrones vs Accommodation Savings</p>
+                    </div>
+                </div>
+            </header>
+
+            <form id="demo-form" class="search-panel" onsubmit="event.preventDefault(); applyFilters();">
+                <div class="demo-banner">
+                    <strong>✨ Live Interactive Catalog Demo:</strong> Explore all <strong>119 pre-mined Dolomite Hidden Gems</strong>, <strong>12 multi-hub ski resorts</strong>, hairpin-calibrated OSRM drive times (3,575 cached routes), family pricing &amp; 1-click affiliate CSV/JSON export right in your browser.<br>
+                    <span style="color:#94a3b8;">The full local FastAPI codebase also includes live Booking.com SSR Playwright scraping, seasonal scanning, and live reverse-calendar occupancy verification.</span>
+                </div>
+
+                <div class="form-group">
+                    <label for="resort-select">🎯 Ski Area / Multi-Hub Region</label>
+                    <select id="resort-select" class="form-control">
+                        <option value="all" selected>✨ All 12 Dolomite Ski Areas (Global Comparison)</option>
+                    </select>
+                </div>
+
+                <div class="guests-section">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="adults-input">👤 Adults</label>
+                            <input type="number" id="adults-input" class="form-control" value="2" min="1" max="10">
+                        </div>
+                        <div class="form-group">
+                            <label for="children-input">🧒 Children</label>
+                            <input type="number" id="children-input" class="form-control" value="1" min="0" max="6">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group property-type-box">
+                    <label for="property-type-select">🏡 Property Type &amp; Self-Catering</label>
+                    <select id="property-type-select" class="form-control">
+                        <option value="all" selected>🏨 + 🏡 All Properties (Apartments, Chalets &amp; Hotels)</option>
+                        <option value="entire_place">🍳 Apartments &amp; Houses Only (Private Kitchen)</option>
+                        <option value="hotel">🏨 Hotels &amp; Garni B&amp;Bs Only</option>
+                    </select>
+                </div>
+
+                <div class="form-group isochrone-box">
+                    <div class="slider-header">
+                        <label for="max-drive-slider">🚗 Max Hairpin-Adjusted Drive Time to Lifts:</label>
+                        <span id="max-drive-val" class="slider-val">30 min</span>
+                    </div>
+                    <input type="range" id="max-drive-slider" min="5" max="50" step="5" value="30">
+                    <div class="slider-labels">
+                        <span>5 min (slope-side)</span>
+                        <span>20 min (sweet spot)</span>
+                        <span>50 min (wider valley)</span>
+                    </div>
+                </div>
+
+                <div class="form-group aid-box">
+                    <label for="aid-input">💰 Test Booking Affiliate ID (Optional)</label>
+                    <input type="text" id="aid-input" class="form-control form-control-sm" placeholder="e.g. 123456 (auto-tags links &amp; exports)">
+                    <p class="hint-text">Enter any numeric ID to preview live <code>?aid=...&amp;label=alpine-deal</code> monetization across cards, map popups, and CSV/JSON downloads.</p>
+                </div>
+            </form>
+
+            <div class="results-header">
+                <div class="results-stats">
+                    <span id="results-count" class="count-badge">0 Properties</span>
+                    <span class="filter-summary" id="filter-summary" style="display:block; margin-top:4px; font-size:11px; color:var(--text-muted);"></span>
+                </div>
+                <div class="sort-controls" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <button type="button" class="btn-secondary" style="padding:4px 8px; font-size:11px;" onclick="exportResults('csv')">📥 CSV</button>
+                    <button type="button" class="btn-secondary" style="padding:4px 8px; font-size:11px;" onclick="exportResults('json')">📥 JSON</button>
+                    <label for="sort-select">Sort:</label>
+                    <select id="sort-select" class="form-control-sm">
+                        <option value="smart" selected>⚡ Smart Score</option>
+                        <option value="price_asc">💶 Lowest Price</option>
+                        <option value="drive_asc">🚗 Shortest Drive</option>
+                        <option value="score_desc">⭐ Highest Rating</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="results-list" class="results-list"></div>
+        </aside>
+
+        <main class="main-map-area">
+            <div id="map" class="map-view"></div>
+            <div class="map-legend">
+                <div class="legend-item"><span class="dot dot-green"></span><span>Top Trade-Off (Score ≥ 60)</span></div>
+                <div class="legend-item"><span class="dot dot-blue"></span><span>Certified Hidden Gem</span></div>
+                <div class="legend-item"><span class="dot dot-hub"></span><span>Ski Lift Hub (Click to Filter)</span></div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <script>
+        const RESORTS = [{"id": "kronplatz", "name": "Plan de Corones (Kronplatz)", "region": "Dolomiti", "slope_km": 121, "hub": {"name": "Riscone / Perca Impianti", "lat": 46.7725, "lon": 11.9568}, "hubs": [{"name": "Riscone (Brunico) Cabinovia", "lat": 46.7725, "lon": 11.9568}, {"name": "Perca Ried Cabinovia", "lat": 46.7892, "lon": 12.0103}, {"name": "Valdaora / Olang Gassl", "lat": 46.7481, "lon": 12.0325}, {"name": "San Vigilio di Marebbe Impianti", "lat": 46.6983, "lon": 11.9331}]}, {"id": "san_martino", "name": "San Martino di Castrozza / Passo Rolle", "region": "Dolomiti", "slope_km": 60, "hub": {"name": "Cabinovia Tognola / Impianti Ces", "lat": 46.2575, "lon": 11.8021}, "hubs": [{"name": "Cabinovia Tognola (San Martino)", "lat": 46.2508, "lon": 11.7972}, {"name": "Impianti Ces / Colverde (San Martino)", "lat": 46.2625, "lon": 11.8048}, {"name": "Passo Rolle Impianti", "lat": 46.2964, "lon": 11.7869}]}, {"id": "ski_civetta", "name": "Ski Civetta (Alleghe / Zoldo / Selva di Cadore)", "region": "Dolomiti", "slope_km": 72, "hub": {"name": "Alleghe Piani di Pezzè", "lat": 46.4069, "lon": 12.0211}, "hubs": [{"name": "Alleghe Cabinovia Piani di Pezzè", "lat": 46.4069, "lon": 12.0211}, {"name": "Zoldo Alto / Pecol Impianti", "lat": 46.3867, "lon": 12.1031}, {"name": "Palafavera Impianti", "lat": 46.3986, "lon": 12.0894}, {"name": "Selva di Cadore / Pescul Impianti", "lat": 46.4353, "lon": 12.0636}]}, {"id": "val_di_fiemme", "name": "Val di Fiemme / Obereggen", "region": "Dolomiti", "slope_km": 110, "hub": {"name": "Predazzo Ski Center Latemar / Pampeago", "lat": 46.3156, "lon": 11.5975}, "hubs": [{"name": "Predazzo Cabinovia Latemar", "lat": 46.3156, "lon": 11.5975}, {"name": "Pampeago (Tesero) Ski Center Latemar", "lat": 46.3422, "lon": 11.5453}, {"name": "Obereggen Impianti Latemar", "lat": 46.3831, "lon": 11.5256}, {"name": "Cavalese Funivia Alpe Cermis", "lat": 46.2839, "lon": 11.4647}]}, {"id": "val_di_fassa", "name": "Val di Fassa / Carezza (Sellaronda)", "region": "Dolomiti", "slope_km": 120, "hub": {"name": "Campitello Col Rodella / Canazei Belvedere", "lat": 46.4754, "lon": 11.7452}, "hubs": [{"name": "Campitello di Fassa Funivia Col Rodella", "lat": 46.4754, "lon": 11.7452}, {"name": "Canazei Cabinovia Belvedere", "lat": 46.4767, "lon": 11.7711}, {"name": "Alba di Canazei Funivia Ciampac / Col dei Rossi", "lat": 46.4597, "lon": 11.7875}, {"name": "Pozza di Fassa Cabinovia Buffaure", "lat": 46.4272, "lon": 11.6928}, {"name": "Vigo di Fassa Funivia Catinaccio", "lat": 46.4194, "lon": 11.6747}, {"name": "Carezza / Passo Costalunga Impianti", "lat": 46.4092, "lon": 11.6083}]}, {"id": "alta_badia", "name": "Alta Badia (Sellaronda)", "region": "Dolomiti", "slope_km": 130, "hub": {"name": "Corvara Piz Boè / Col Alto", "lat": 46.5498, "lon": 11.8741}, "hubs": [{"name": "Corvara in Badia Cabinovia Boè / Col Alto", "lat": 46.5498, "lon": 11.8741}, {"name": "Colfosco Impianti Sodlisia / Borest", "lat": 46.5522, "lon": 11.8553}, {"name": "La Villa Cabinovia Piz La Ila", "lat": 46.5847, "lon": 11.9019}, {"name": "San Cassiano Cabinovia Piz Sorega", "lat": 46.5697, "lon": 11.9339}, {"name": "Badia Impianti Santa Croce", "lat": 46.6081, "lon": 11.8964}]}, {"id": "val_gardena", "name": "Val Gardena / Alpe di Siusi (Sellaronda)", "region": "Dolomiti", "slope_km": 178, "hub": {"name": "Selva di Val Gardena Ciampinoi / Ortisei", "lat": 46.5562, "lon": 11.7583}, "hubs": [{"name": "Selva di Val Gardena Ciampinoi / Dantercepies", "lat": 46.5562, "lon": 11.7583}, {"name": "Santa Cristina Saslong / Col Raiser", "lat": 46.5578, "lon": 11.7197}, {"name": "Ortisei Funivia Seceda / Mont Sëuc", "lat": 46.5744, "lon": 11.6725}, {"name": "Siusi allo Sciliar Cabinovia Alpe di Siusi", "lat": 46.5442, "lon": 11.5644}]}, {"id": "cortina", "name": "Cortina d'Ampezzo (Tofane / Faloria / 5 Torri)", "region": "Dolomiti", "slope_km": 120, "hub": {"name": "Cortina Socrepes / Freccia nel Cielo", "lat": 46.5405, "lon": 12.1328}, "hubs": [{"name": "Cortina Funivia Tofana (Freccia nel Cielo)", "lat": 46.5425, "lon": 12.1303}, {"name": "Cortina Impianti Socrepes (Tofane)", "lat": 46.5358, "lon": 12.1142}, {"name": "Cortina Funivia Faloria", "lat": 46.5364, "lon": 12.1408}, {"name": "Bai de Dones / 5 Torri (Passo Falzarego)", "lat": 46.5092, "lon": 12.0369}]}, {"id": "alpe_lusia_san_pellegrino", "name": "Alpe Lusia / Passo San Pellegrino", "region": "Dolomiti", "slope_km": 67, "hub": {"name": "Moena Ronchi / Falcade Impianti", "lat": 46.3571, "lon": 11.8722}, "hubs": [{"name": "Moena Ronchi Cabinovia Alpe Lusia", "lat": 46.3564, "lon": 11.6822}, {"name": "Bellamonte Castelir Impianti Lusia", "lat": 46.3189, "lon": 11.6786}, {"name": "Passo San Pellegrino Impianti", "lat": 46.3783, "lon": 11.7917}, {"name": "Falcade Molino Cabinovia", "lat": 46.3571, "lon": 11.8722}]}, {"id": "campiglio_dolomiti_brenta", "name": "Madonna di Campiglio / Pinzolo / Folgarida", "region": "Trentino", "slope_km": 156, "hub": {"name": "Pinzolo Prà Rodont / Campiglio Grostè", "lat": 46.2244, "lon": 10.8269}, "hubs": [{"name": "Madonna di Campiglio (Spinale / 5 Laghi / Grostè)", "lat": 46.2244, "lon": 10.8269}, {"name": "Pinzolo Cabinovia Prà Rodont", "lat": 46.1601, "lon": 10.7634}, {"name": "Folgarida Cabinovia", "lat": 46.2928, "lon": 10.8414}, {"name": "Marilleva 900 / Daolasa Cabinovia", "lat": 46.3186, "lon": 10.8197}]}, {"id": "paganella", "name": "Paganella Ski (Andalo / Fai della Paganella)", "region": "Trentino", "slope_km": 50, "hub": {"name": "Andalo Laghet / Gaggia", "lat": 46.1645, "lon": 11.0062}, "hubs": [{"name": "Andalo Cabinovia Paganella 2001", "lat": 46.1645, "lon": 11.0062}, {"name": "Fai della Paganella Santel Impianti", "lat": 46.1753, "lon": 11.0564}]}, {"id": "tre_cime", "name": "3 Cime Dolomiti (Sesto / San Candido)", "region": "Dolomiti", "slope_km": 115, "hub": {"name": "Versciaco Monte Elmo / Sesto", "lat": 46.7351, "lon": 12.3325}, "hubs": [{"name": "Versciaco Cabinovia Monte Elmo", "lat": 46.7351, "lon": 12.3325}, {"name": "Sesto Funivia Monte Elmo / Croda Rossa", "lat": 46.6928, "lon": 12.3642}, {"name": "San Candido Impianti Baranci", "lat": 46.7292, "lon": 12.2797}]}];
+        const RAW_GEMS = [{"id": 98, "name": "Appartamento Casa Latemar", "url": "https://www.booking.com/hotel/it/appartamento-casa-latemar.it.html", "location_name": "Predazzo", "lat": 46.3090158, "lon": 11.6027108, "nearest_resort": {"id": "val_di_fiemme", "name": "Val di Fiemme / Obereggen"}, "drive_minutes": 1.2, "distance_km": 0.9, "score": 9.5, "reviews": 18, "is_house": true, "min_price_seen": 59.4, "best_smart_score": 91.4, "last_seen_date": "2026-10-30 13:50:40", "times_seen": 1, "max_guests_seen": 4}, {"id": 112, "name": "Residence Dolomia", "url": "https://www.booking.com/hotel/it/residence-dolomia.it.html", "location_name": "Pozza di Fassa", "lat": 46.42861401139086, "lon": 11.689281463623047, "nearest_resort": {"id": "val_di_fassa", "name": "Val di Fassa / Carezza (Sellaronda)"}, "drive_minutes": 3.7, "distance_km": 0.8, "score": 9.3, "reviews": 218, "is_house": true, "min_price_seen": 81.2, "best_smart_score": 87.1, "last_seen_date": "2026-11-01 18:47:58", "times_seen": 6, "max_guests_seen": 4}, {"id": 111, "name": "Gassermühle - Studio Appartments", "url": "https://www.booking.com/hotel/it/gassermuhle.it.html", "location_name": "Ega", "lat": 46.409681, "lon": 11.49964, "nearest_resort": {"id": "val_di_fiemme", "name": "Val di Fiemme / Obereggen"}, "drive_minutes": 6.9, "distance_km": 5.1, "score": 9.0, "reviews": 240, "is_house": true, "min_price_seen": 69.2, "best_smart_score": 86.6, "last_seen_date": "2026-11-01 18:47:59", "times_seen": 4, "max_guests_seen": 4}, {"id": 110, "name": "Privatzimmer Gassermühle", "url": "https://www.booking.com/hotel/it/privatzimmer-gassermuhle.it.html", "location_name": "Ega", "lat": 46.409681, "lon": 11.49964, "nearest_resort": {"id": "val_di_fiemme", "name": "Val di Fiemme / Obereggen"}, "drive_minutes": 6.9, "distance_km": 5.1, "score": 9.0, "reviews": 42, "is_house": false, "min_price_seen": 56.8, "best_smart_score": 83.3, "last_seen_date": "2026-11-01 18:47:59", "times_seen": 4, "max_guests_seen": 3}, {"id": 108, "name": "Residence Lastei", "url": "https://www.booking.com/hotel/it/residence-lastei.it.html", "location_name": "San Martino di Castrozza", "lat": 46.2625051156122, "lon": 11.7983829975128, "nearest_resort": {"id": "san_martino", "name": "San Martino di Castrozza / Passo Rolle"}, "drive_minutes": 1.2, "distance_km": 0.6, "score": 9.0, "reviews": 942, "is_house": true, "min_price_seen": 98.8, "best_smart_score": 83.3, "last_seen_date": "2026-10-30 13:53:41", "times_seen": 1, "max_guests_seen": 4}, {"id": 165, "name": "Casa Fiocco di neve", "url": "https://www.booking.com/hotel/it/casa-di-girolamo.it.html", "location_name": "Predazzo", "lat": 46.3167805496149, "lon": 11.6009670495987, "nearest_resort": {"id": "val_di_fiemme", "name": "Val di Fiemme / Obereggen"}, "drive_minutes": 1.6, "distance_km": 0.6, "score": 9.7, "reviews": 18, "is_house": true, "min_price_seen": 100.4, "best_smart_score": 81.3, "last_seen_date": "2026-11-01 18:47:59", "times_seen": 4, "max_guests_seen": 4}, {"id": 192, "name": "Casa 33", "url": "https://www.booking.com/hotel/it/casa-33-predazzo.it.html", "location_name": "Predazzo", "lat": 46.31096988297354, "lon": 11.602841193251603, "nearest_resort": {"id": "val_di_fiemme", "name": "Val di Fiemme / Obereggen"}, "drive_minutes": 0.9, "distance_km": 0.7, "score": 8.7, "reviews": 35, "is_house": true, "min_price_seen": 94.6, "best_smart_score": 81.1, "last_seen_date": "2026-11-02 14:23:40", "times_seen": 4, "max_guests_seen": 4}, {"id": 140, "name": "Hölzlhof Apartments", "url": "https://www.booking.com/hotel/it/holzlhof-urlaub-auf-dem-bauernhof.it.html", "location_name": "Rasun di Sopra", "lat": 46.79070277280331, "lon": 12.05898301673319, "nearest_resort": {"id": "kronplatz", "name": "Plan de Corones (Kronplatz)"}, "drive_minutes": 8.3, "distance_km": 6.5, "score": 9.7, "reviews": 111, "is_house": true, "min_price_seen": 100.2, "best_smart_score": 80.9, "last_seen_date": "2026-11-01 18:51:08", "times_seen": 2, "max_guests_seen": 4}, {"id": 147, "name": "Mountain Wave", "url": "https://www.booking.com/hotel/it/mountain-wave.it.html", "location_name": "Monclassico", "lat": 46.33234919388997, "lon": 10.880089847628991, "nearest_resort": {"id": "campiglio_dolomiti_brenta", "name": "Madonna di Campiglio / Pinzolo / Folgarida"}, "drive_minutes": 8.0, "distance_km": 5.4, "score": 9.1, "reviews": 66, "is_house": false, "min_price_seen": 75.0, "best_smart_score": 78.8, "last_seen_date": "2026-11-01 18:33:42", "times_seen": 1, "max_guests_seen": 2}, {"id": 183, "name": "Appartamento in Val di Sole", "url": "https://www.booking.com/hotel/it/appartamento-in-val-di-sole-almazzago.it.html", "location_name": "Commezzadura", "lat": 46.3192807, "lon": 10.844497, "nearest_resort": {"id": "campiglio_dolomiti_brenta", "name": "Madonna di Campiglio / Pinzolo / Folgarida"}, "drive_minutes": 5.3, "distance_km": 2.3, "score": 9.5, "reviews": 7, "is_house": true, "min_price_seen": 88.8, "best_smart_score": 78.7, "last_seen_date": "2026-11-01 18:51:57", "times_seen": 1, "max_guests_seen": 4}, {"id": 113, "name": "Garni Enrosadira", "url": "https://www.booking.com/hotel/it/enrosadira.it.html", "location_name": "Vigo di Fassa", "lat": 46.41964876555083, "lon": 11.675159633159637, "nearest_resort": {"id": "val_di_fassa", "name": "Val di Fassa / Carezza (Sellaronda)"}, "drive_minutes": 1.0, "distance_km": 0.2, "score": 8.6, "reviews": 593, "is_house": false, "min_price_seen": 89.2, "best_smart_score": 78.5, "last_seen_date": "2026-11-01 18:47:58", "times_seen": 6, "max_guests_seen": 3}, {"id": 166, "name": "Vacanze la Malga", "url": "https://www.booking.com/hotel/it/vacanze-la-malga.it.html", "location_name": "Predazzo", "lat": 46.3148, "lon": 11.60173, "nearest_resort": {"id": "val_di_fiemme", "name": "Val di Fiemme / Obereggen"}, "drive_minutes": 1.4, "distance_km": 0.4, "score": 9.7, "reviews": 49, "is_house": false, "min_price_seen": 104.0, "best_smart_score": 78.2, "last_seen_date": "2026-11-01 18:47:59", "times_seen": 4, "max_guests_seen": 3}, {"id": 179, "name": "Tomasoethof", "url": "https://www.booking.com/hotel/it/tomasoethof.it.html", "location_name": "Castelrotto", "lat": 46.568786, "lon": 11.577053, "nearest_resort": {"id": "val_gardena", "name": "Val Gardena / Alpe di Siusi (Sellaronda)"}, "drive_minutes": 9.3, "distance_km": 5.7, "score": 9.5, "reviews": 70, "is_house": true, "min_price_seen": 102.6, "best_smart_score": 78.1, "last_seen_date": "2026-11-01 18:50:22", "times_seen": 1, "max_guests_seen": 4}, {"id": 144, "name": "Binterhof", "url": "https://www.booking.com/hotel/it/binterhof.it.html", "location_name": "Sesto", "lat": 46.70749087720036, "lon": 12.337726950645447, "nearest_resort": {"id": "tre_cime", "name": "3 Cime Dolomiti (Sesto / San Candido)"}, "drive_minutes": 4.1, "distance_km": 2.7, "score": 8.8, "reviews": 99, "is_house": false, "min_price_seen": 84.4, "best_smart_score": 78.0, "last_seen_date": "2026-11-01 18:51:23", "times_seen": 2, "max_guests_seen": 3}, {"id": 134, "name": "Appartement Alpenblick", "url": "https://www.booking.com/hotel/it/appartement-alpenblick.it.html", "location_name": "Valdaora", "lat": 46.7703536518869, "lon": 12.016276280194, "nearest_resort": {"id": "kronplatz", "name": "Plan de Corones (Kronplatz)"}, "drive_minutes": 4.6, "distance_km": 2.7, "score": 9.3, "reviews": 62, "is_house": false, "min_price_seen": 90.8, "best_smart_score": 77.9, "last_seen_date": "2026-11-01 18:51:10", "times_seen": 2, "max_guests_seen": 3}, {"id": 130, "name": "Waldfrieden", "url": "https://www.booking.com/hotel/it/garni-waldfrieden.it.html", "location_name": "Castelrotto", "lat": 46.55663970706499, "lon": 11.555299758911133, "nearest_resort": {"id": "val_gardena", "name": "Val Gardena / Alpe di Siusi (Sellaronda)"}, "drive_minutes": 3.7, "distance_km": 2.0, "score": 9.3, "reviews": 187, "is_house": false, "min_price_seen": 101.0, "best_smart_score": 77.2, "last_seen_date": "2026-11-01 18:31:58", "times_seen": 1, "max_guests_seen": 2}, {"id": 167, "name": "Ai Grisi", "url": "https://www.booking.com/hotel/it/ai-grisi-masi-di-cavalese.it.html", "location_name": "Cavalese", "lat": 46.281000232266, "lon": 11.485911291399, "nearest_resort": {"id": "val_di_fiemme", "name": "Val di Fiemme / Obereggen"}, "drive_minutes": 3.4, "distance_km": 2.2, "score": 9.6, "reviews": 48, "is_house": false, "min_price_seen": 101.2, "best_smart_score": 77.1, "last_seen_date": "2026-11-01 18:47:20", "times_seen": 2, "max_guests_seen": 3}, {"id": 173, "name": "Residence La Zondra", "url": "https://www.booking.com/hotel/it/residence-la-zondra.it.html", "location_name": "Pozza di Fassa", "lat": 46.4401082240366, "lon": 11.693739295005798, "nearest_resort": {"id": "val_di_fassa", "name": "Val di Fassa / Carezza (Sellaronda)"}, "drive_minutes": 5.8, "distance_km": 3.4, "score": 9.1, "reviews": 74, "is_house": true, "min_price_seen": 109.6, "best_smart_score": 77.0, "last_seen_date": "2026-11-01 18:47:59", "times_seen": 2, "max_guests_seen": 4}, {"id": 190, "name": "Mansarda Ravelli Dimaro", "url": "https://www.booking.com/hotel/it/mansarda-vintage-a-dimaro.it.html", "location_name": "Monclassico", "lat": 46.3333478, "lon": 10.8850879, "nearest_resort": {"id": "campiglio_dolomiti_brenta", "name": "Madonna di Campiglio / Pinzolo / Folgarida"}, "drive_minutes": 8.5, "distance_km": 5.9, "score": 9.2, "reviews": 36, "is_house": true, "min_price_seen": 100.4, "best_smart_score": 76.8, "last_seen_date": "2026-11-01 18:51:57", "times_seen": 1, "max_guests_seen": 4}, {"id": 137, "name": "Pension Pepi - Apartments I Bed - Breakfast", "url": "https://www.booking.com/hotel/it/pension-pepi-apartments-i-bed-breakfast.it.html", "location_name": "Perca", "lat": 46.79758603675033, "lon": 11.970390207934564, "nearest_resort": {"id": "kronplatz", "name": "Plan de Corones (Kronplatz)"}, "drive_minutes": 8.0, "distance_km": 4.8, "score": 9.3, "reviews": 94, "is_house": true, "min_price_seen": 110.0, "best_smart_score": 76.7, "last_seen_date": "2026-11-01 18:32:42", "times_seen": 1, "max_guests_seen": 4}, {"id": 120, "name": "la casa di Bryan", "url": "https://www.booking.com/hotel/it/la-casa-di-bryan-avoscan-sot-colaru-vare.it.html", "location_name": "Piaia", "lat": 46.3818505, "lon": 11.9846082, "nearest_resort": {"id": "ski_civetta", "name": "Ski Civetta (Alleghe / Zoldo / Selva di Cadore)"}, "drive_minutes": 8.4, "distance_km": 5.2, "score": 9.6, "reviews": 10, "is_house": true, "min_price_seen": 94.2, "best_smart_score": 76.5, "last_seen_date": "2026-11-01 18:48:32", "times_seen": 4, "max_guests_seen": 4}, {"id": 8, "name": "Innerraderhof Appartment 1", "url": "https://www.booking.com/hotel/it/innerraderhof.it.html", "location_name": "Prato alla Drava", "lat": 46.740713, "lon": 12.3597509, "nearest_resort": {"id": "tre_cime", "name": "3 Cime Dolomiti (Sesto / San Candido)"}, "drive_minutes": 4.7, "distance_km": 2.6, "score": 9.79, "reviews": 33, "is_house": true, "min_price_seen": 126.3, "best_smart_score": 75.5, "last_seen_date": "2026-10-27 14:23:11", "times_seen": 9, "max_guests_seen": 4}, {"id": 21, "name": "Casa Santa Caterina", "url": "https://www.booking.com/hotel/it/casa-s-caterina-ponte-nelle-alpi-polpet.it.html", "location_name": "Piaia", "lat": 46.386347, "lon": 11.9833699, "nearest_resort": {"id": "ski_civetta", "name": "Ski Civetta (Alleghe / Zoldo / Selva di Cadore)"}, "drive_minutes": 14.4, "distance_km": 8.2, "score": 9.79, "reviews": 135, "is_house": true, "min_price_seen": 104.0, "best_smart_score": 75.4, "last_seen_date": "2026-10-27 14:22:35", "times_seen": 7, "max_guests_seen": 4}, {"id": 151, "name": "Monolocale per due persone", "url": "https://www.booking.com/hotel/it/monolocale-per-due-persone-commezzadura.it.html", "location_name": "Commezzadura", "lat": 46.3195308, "lon": 10.8443616, "nearest_resort": {"id": "campiglio_dolomiti_brenta", "name": "Madonna di Campiglio / Pinzolo / Folgarida"}, "drive_minutes": 5.3, "distance_km": 2.3, "score": 9.1, "reviews": 64, "is_house": false, "min_price_seen": 96.2, "best_smart_score": 75.3, "last_seen_date": "2026-11-01 18:33:42", "times_seen": 1, "max_guests_seen": 2}, {"id": 139, "name": "Ferienwohnung Pramstaller", "url": "https://www.booking.com/hotel/it/ferienwohnung-pramstaller.it.html", "location_name": "Valdaora", "lat": 46.76943459819108, "lon": 12.01729947396484, "nearest_resort": {"id": "kronplatz", "name": "Plan de Corones (Kronplatz)"}, "drive_minutes": 4.4, "distance_km": 2.7, "score": 9.5, "reviews": 19, "is_house": true, "min_price_seen": 116.8, "best_smart_score": 75.3, "last_seen_date": "2026-11-01 18:32:44", "times_seen": 1, "max_guests_seen": 4}, {"id": 128, "name": "Chalet Forciagn", "url": "https://www.booking.com/hotel/it/appartamenti-thomas.it.html", "location_name": "San Vigilio Di Marebbe", "lat": 46.72043, "lon": 11.89549, "nearest_resort": {"id": "kronplatz", "name": "Plan de Corones (Kronplatz)"}, "drive_minutes": 6.4, "distance_km": 4.5, "score": 9.2, "reviews": 82, "is_house": true, "min_price_seen": 118.2, "best_smart_score": 75.3, "last_seen_date": "2026-11-01 18:32:44", "times_seen": 2, "max_guests_seen": 4}, {"id": 68, "name": "Appartamento Primiero San Martino di Castrozza", "url": "https://www.booking.com/hotel/it/appartamento-primiero-san-martino-di-castrozza.it.html", "location_name": "Fiera di Primiero", "lat": 46.18356154902441, "lon": 11.840883452823645, "nearest_resort": {"id": "san_martino", "name": "San Martino di Castrozza / Passo Rolle"}, "drive_minutes": 19.5, "distance_km": 12.2, "score": 9.59, "reviews": 59, "is_house": true, "min_price_seen": 65.8, "best_smart_score": 75.1, "last_seen_date": "2026-11-02 14:24:01", "times_seen": 40, "max_guests_seen": 4}, {"id": 152, "name": "Inner Holiday Dolomites", "url": "https://www.booking.com/hotel/it/inner-holiday-dolomites-5.it.html", "location_name": "Dimaro", "lat": 46.3249064, "lon": 10.8756433, "nearest_resort": {"id": "campiglio_dolomiti_brenta", "name": "Madonna di Campiglio / Pinzolo / Folgarida"}, "drive_minutes": 7.3, "distance_km": 5.0, "score": 9.4, "reviews": 61, "is_house": false, "min_price_seen": 97.0, "best_smart_score": 75.1, "last_seen_date": "2026-11-01 18:33:42", "times_seen": 1, "max_guests_seen": 2}, {"id": 188, "name": "Casa Campani", "url": "https://www.booking.com/hotel/it/casa-campani.it.html", "location_name": "Monclassico", "lat": 46.332644, "lon": 10.8809429, "nearest_resort": {"id": "campiglio_dolomiti_brenta", "name": "Madonna di Campiglio / Pinzolo / Folgarida"}, "drive_minutes": 8.0, "distance_km": 5.5, "score": 9.5, "reviews": 6, "is_house": true, "min_price_seen": 96.2, "best_smart_score": 74.9, "last_seen_date": "2026-11-01 18:51:57", "times_seen": 1, "max_guests_seen": 4}, {"id": 154, "name": "Animae Natura Hotel", "url": "https://www.booking.com/hotel/it/la-betulla-mezzana.it.html", "location_name": "Mezzana", "lat": 46.31489929482671, "lon": 10.799878148479479, "nearest_resort": {"id": "campiglio_dolomiti_brenta", "name": "Madonna di Campiglio / Pinzolo / Folgarida"}, "drive_minutes": 5.8, "distance_km": 3.2, "score": 9.1, "reviews": 75, "is_house": false, "min_price_seen": 98.0, "best_smart_score": 74.8, "last_seen_date": "2026-11-01 18:33:42", "times_seen": 1, "max_guests_seen": 2}, {"id": 16, "name": "Ponte House", "url": "https://www.booking.com/hotel/it/ponte-house.it.html", "location_name": "Piaia", "lat": 46.386347, "lon": 11.9833699, "nearest_resort": {"id": "ski_civetta", "name": "Ski Civetta (Alleghe / Zoldo / Selva di Cadore)"}, "drive_minutes": 14.4, "distance_km": 8.2, "score": 9.39, "reviews": 32, "is_house": true, "min_price_seen": 90.5, "best_smart_score": 74.4, "last_seen_date": "2026-10-27 19:46:59", "times_seen": 43, "max_guests_seen": 4}, {"id": 184, "name": "Casa Ognano (Pellizzano)", "url": "https://www.booking.com/hotel/it/casa-ognano-pellizzano.it.html", "location_name": "Pellizzano", "lat": 46.308573582385, "lon": 10.757455431847, "nearest_resort": {"id": "campiglio_dolomiti_brenta", "name": "Madonna di Campiglio / Pinzolo / Folgarida"}, "drive_minutes": 10.4, "distance_km": 7.1, "score": 8.3, "reviews": 39, "is_house": true, "min_price_seen": 91.8, "best_smart_score": 74.2, "last_seen_date": "2026-11-01 18:51:57", "times_seen": 1, "max_guests_seen": 4}, {"id": 118, "name": "Residence Lagorai", "url": "https://www.booking.com/hotel/it/residence-lagorai.it.html", "location_name": "Tesero", "lat": 46.29302975735629, "lon": 11.508009731769562, "nearest_resort": {"id": "val_di_fiemme", "name": "Val di Fiemme / Obereggen"}, "drive_minutes": 9.2, "distance_km": 6.7, "score": 8.7, "reviews": 1327, "is_house": true, "min_price_seen": 108.4, "best_smart_score": 74.2, "last_seen_date": "2026-11-01 18:47:20", "times_seen": 2, "max_guests_seen": 4}, {"id": 205, "name": "Tabià sui Prati- Appartamento bilocale", "url": "https://www.booking.com/hotel/it/chalet-sui-prati.it.html", "location_name": "Falcade", "lat": 46.368464816643, "lon": 11.871605646581, "nearest_resort": {"id": "alpe_lusia_san_pellegrino", "name": "Alpe Lusia / Passo San Pellegrino"}, "drive_minutes": 3.6, "distance_km": 2.1, "score": 9.7, "reviews": 17, "is_house": true, "min_price_seen": 125.8, "best_smart_score": 74.2, "last_seen_date": "2026-11-02 14:24:12", "times_seen": 5, "max_guests_seen": 4}, {"id": 129, "name": "Lafreiderhof", "url": "https://www.booking.com/hotel/it/lafreiderhof.it.html", "location_name": "Castelrotto", "lat": 46.56916164711193, "lon": 11.529325246810913, "nearest_resort": {"id": "val_gardena", "name": "Val Gardena / Alpe di Siusi (Sellaronda)"}, "drive_minutes": 9.8, "distance_km": 6.3, "score": 9.6, "reviews": 49, "is_house": false, "min_price_seen": 96.2, "best_smart_score": 74.1, "last_seen_date": "2026-11-01 18:50:22", "times_seen": 2, "max_guests_seen": 3}, {"id": 191, "name": "Maso Anna", "url": "https://www.booking.com/hotel/it/maso-anna.it.html", "location_name": "Commezzadura", "lat": 46.32333, "lon": 10.846472, "nearest_resort": {"id": "campiglio_dolomiti_brenta", "name": "Madonna di Campiglio / Pinzolo / Folgarida"}, "drive_minutes": 4.4, "distance_km": 2.4, "score": 8.18, "reviews": 20, "is_house": true, "min_price_seen": 104.4, "best_smart_score": 74.1, "last_seen_date": "2026-11-01 18:51:57", "times_seen": 1, "max_guests_seen": 4}, {"id": 117, "name": "Roda de Vael", "url": "https://www.booking.com/hotel/it/roda-de-vael.it.html", "location_name": "Moena", "lat": 46.3814416, "lon": 11.6612479, "nearest_resort": {"id": "val_di_fassa", "name": "Val di Fassa / Carezza (Sellaronda)"}, "drive_minutes": 11.2, "distance_km": 6.9, "score": 9.4, "reviews": 60, "is_house": false, "min_price_seen": 92.0, "best_smart_score": 73.7, "last_seen_date": "2026-11-01 18:47:58", "times_seen": 6, "max_guests_seen": 3}, {"id": 131, "name": "Sonnleitn", "url": "https://www.booking.com/hotel/it/sonnleitn.it.html", "location_name": "Laion", "lat": 46.59603624908069, "lon": 11.622529327869415, "nearest_resort": {"id": "val_gardena", "name": "Val Gardena / Alpe di Siusi (Sellaronda)"}, "drive_minutes": 7.4, "distance_km": 5.4, "score": 9.2, "reviews": 68, "is_house": false, "min_price_seen": 99.8, "best_smart_score": 73.6, "last_seen_date": "2026-11-01 18:50:22", "times_seen": 2, "max_guests_seen": 3}, {"id": 170, "name": "Apart Dolomites", "url": "https://www.booking.com/hotel/it/apartment-dolomiti-molina-di-fiemme.it.html", "location_name": "Castello di Fiemme", "lat": 46.27382004462841, "lon": 11.414861170314014, "nearest_resort": {"id": "val_di_fiemme", "name": "Val di Fiemme / Obereggen"}, "drive_minutes": 6.2, "distance_km": 4.5, "score": 9.1, "reviews": 88, "is_house": false, "min_price_seen": 103.0, "best_smart_score": 73.5, "last_seen_date": "2026-11-01 18:46:44", "times_seen": 1, "max_guests_seen": 3}, {"id": 142, "name": "Apartments Sankt Walburg", "url": "https://www.booking.com/hotel/it/apartments-sankt-walburg.it.html", "location_name": "Anterselva di Mezzo", "lat": 46.8318573601135, "lon": 12.0887841130752, "nearest_resort": {"id": "kronplatz", "name": "Plan de Corones (Kronplatz)"}, "drive_minutes": 12.2, "distance_km": 11.7, "score": 9.7, "reviews": 44, "is_house": true, "min_price_seen": 115.6, "best_smart_score": 73.2, "last_seen_date": "2026-11-01 18:51:09", "times_seen": 2, "max_guests_seen": 4}, {"id": 80, "name": "Hölzlhof", "url": "https://www.booking.com/hotel/it/holzlhof.it.html", "location_name": "Brunico", "lat": 46.7963194, "lon": 11.9355121, "nearest_resort": {"id": "kronplatz", "name": "Plan de Corones (Kronplatz)"}, "drive_minutes": 9.0, "distance_km": 3.9, "score": 9.5, "reviews": 91, "is_house": true, "min_price_seen": 127.5, "best_smart_score": 73.1, "last_seen_date": "2026-10-27 14:25:08", "times_seen": 1, "max_guests_seen": 4}, {"id": 37, "name": "Casa Alpina", "url": "https://www.booking.com/hotel/it/casa-alpina.it.html", "location_name": "Cencenighe Agordino", "lat": 46.356591597467165, "lon": 11.979265809059143, "nearest_resort": {"id": "alpe_lusia_san_pellegrino", "name": "Alpe Lusia / Passo San Pellegrino"}, "drive_minutes": 15.3, "distance_km": 9.6, "score": 8.6, "reviews": 54, "is_house": true, "min_price_seen": 83.6, "best_smart_score": 72.5, "last_seen_date": "2026-11-01 18:54:02", "times_seen": 11, "max_guests_seen": 4}, {"id": 148, "name": "NonSoloMontagna", "url": "https://www.booking.com/hotel/it/prova-chiaravalle.it.html", "location_name": "Commezzadura", "lat": 46.3212626567319, "lon": 10.8408625422836, "nearest_resort": {"id": "campiglio_dolomiti_brenta", "name": "Madonna di Campiglio / Pinzolo / Folgarida"}, "drive_minutes": 3.8, "distance_km": 1.8, "score": 8.6, "reviews": 8, "is_house": false, "min_price_seen": 92.0, "best_smart_score": 72.5, "last_seen_date": "2026-11-01 18:33:42", "times_seen": 1, "max_guests_seen": 2}, {"id": 171, "name": "Camera con bagno privato", "url": "https://www.booking.com/hotel/it/camera-con-bagno-privato-tesero.it.html", "location_name": "Tesero", "lat": 46.28978, "lon": 11.5144169, "nearest_resort": {"id": "val_di_fiemme", "name": "Val di Fiemme / Obereggen"}, "drive_minutes": 8.5, "distance_km": 6.2, "score": 9.3, "reviews": 53, "is_house": false, "min_price_seen": 104.4, "best_smart_score": 71.9, "last_seen_date": "2026-11-01 18:47:20", "times_seen": 2, "max_guests_seen": 3}, {"id": 213, "name": "Appartamento Miele di Pino", "url": "https://www.booking.com/hotel/it/appartamento-miele-di-pino.it.html", "location_name": "Ziano di Fiemme", "lat": 46.286899903401, "lon": 11.565769699673, "nearest_resort": {"id": "val_di_fiemme", "name": "Val di Fiemme / Obereggen"}, "drive_minutes": 6.1, "distance_km": 4.7, "score": 9.8, "reviews": 25, "is_house": true, "min_price_seen": 135.6, "best_smart_score": 71.9, "last_seen_date": "2026-11-02 14:24:12", "times_seen": 3, "max_guests_seen": 4}, {"id": 168, "name": "Veronza Clubresidence", "url": "https://www.booking.com/hotel/it/veronza-clubresidence.it.html", "location_name": "Cavalese", "lat": 46.29008659512484, "lon": 11.433581113815308, "nearest_resort": {"id": "val_di_fiemme", "name": "Val di Fiemme / Obereggen"}, "drive_minutes": 12.7, "distance_km": 8.4, "score": 8.5, "reviews": 460, "is_house": true, "min_price_seen": 102.6, "best_smart_score": 71.8, "last_seen_date": "2026-11-01 18:46:44", "times_seen": 1, "max_guests_seen": 4}, {"id": 186, "name": "MariSole Apt Lago Rotondo", "url": "https://www.booking.com/hotel/it/marilleva-apt-marilleva-900.it.html", "location_name": "Mezzana", "lat": 46.31475970719, "lon": 10.814442541248, "nearest_resort": {"id": "campiglio_dolomiti_brenta", "name": "Madonna di Campiglio / Pinzolo / Folgarida"}, "drive_minutes": 4.5, "distance_km": 0.8, "score": 8.1, "reviews": 30, "is_house": false, "min_price_seen": 93.8, "best_smart_score": 71.6, "last_seen_date": "2026-11-01 18:51:57", "times_seen": 1, "max_guests_seen": 3}, {"id": 114, "name": "Stanza Roma", "url": "https://www.booking.com/hotel/it/stanza-roma-tesero.it.html", "location_name": "Tesero", "lat": 46.2893776, "lon": 11.5098927, "nearest_resort": {"id": "val_di_fiemme", "name": "Val di Fiemme / Obereggen"}, "drive_minutes": 7.2, "distance_km": 6.0, "score": 9.1, "reviews": 7, "is_house": false, "min_price_seen": 92.6, "best_smart_score": 70.9, "last_seen_date": "2026-11-01 18:47:59", "times_seen": 6, "max_guests_seen": 3}, {"id": 202, "name": "Appartamento il Nido", "url": "https://www.booking.com/hotel/it/appartamento-il-nido-moena.it.html", "location_name": "Moena", "lat": 46.37579118325472, "lon": 11.664311099999964, "nearest_resort": {"id": "val_di_fassa", "name": "Val di Fassa / Carezza (Sellaronda)"}, "drive_minutes": 9.3, "distance_km": 6.2, "score": 8.9, "reviews": 24, "is_house": true, "min_price_seen": 116.0, "best_smart_score": 70.9, "last_seen_date": "2026-11-02 14:23:40", "times_seen": 3, "max_guests_seen": 4}, {"id": 156, "name": "Apartments and holidays Cav Chiara Tione di Trento", "url": "https://www.booking.com/hotel/it/apartments-and-holidays-cav-chiara-tione-di-trento.it.html", "location_name": "Tione di Trento", "lat": 46.0307733229616, "lon": 10.7241934811573, "nearest_resort": {"id": "campiglio_dolomiti_brenta", "name": "Madonna di Campiglio / Pinzolo / Folgarida"}, "drive_minutes": 20.8, "distance_km": 17.0, "score": 9.69, "reviews": 112, "is_house": true, "min_price_seen": 80.8, "best_smart_score": 70.6, "last_seen_date": "2026-11-01 18:51:57", "times_seen": 2, "max_guests_seen": 4}, {"id": 182, "name": "Casa Monteggia", "url": "https://www.booking.com/hotel/it/casa-monteggia.it.html", "location_name": "Dobbiaco", "lat": 46.74383912790685, "lon": 12.232697010040283, "nearest_resort": {"id": "tre_cime", "name": "3 Cime Dolomiti (Sesto / San Candido)"}, "drive_minutes": 10.2, "distance_km": 6.3, "score": 8.1, "reviews": 83, "is_house": true, "min_price_seen": 105.6, "best_smart_score": 70.6, "last_seen_date": "2026-11-01 18:51:23", "times_seen": 2, "max_guests_seen": 4}, {"id": 126, "name": "Dolomiti Sport Hotel", "url": "https://www.booking.com/hotel/it/albergo-dolomiti-san-vito-di-cadore.it.html", "location_name": "San Vito di Cadore", "lat": 46.45445519919139, "lon": 12.207814040753192, "nearest_resort": {"id": "cortina", "name": "Cortina d'Ampezzo (Tofane / Faloria / 5 Torri)"}, "drive_minutes": 11.0, "distance_km": 11.6, "score": 9.1, "reviews": 1410, "is_house": false, "min_price_seen": 107.0, "best_smart_score": 70.6, "last_seen_date": "2026-11-01 18:49:07", "times_seen": 2, "max_guests_seen": 3}, {"id": 215, "name": "Casa Sirena", "url": "https://www.booking.com/hotel/it/casa-sirena-canale-d-39-agordo.it.html", "location_name": "Canale d'Agordo", "lat": 46.3589819, "lon": 11.9166907, "nearest_resort": {"id": "alpe_lusia_san_pellegrino", "name": "Alpe Lusia / Passo San Pellegrino"}, "drive_minutes": 6.3, "distance_km": 4.0, "score": 9.1, "reviews": 45, "is_house": true, "min_price_seen": 134.6, "best_smart_score": 70.6, "last_seen_date": "2026-11-02 14:23:04", "times_seen": 2, "max_guests_seen": 4}, {"id": 204, "name": "Bilocale Nel Cuore Della Val Di Fiemme", "url": "https://www.booking.com/hotel/it/bilocale-nel-cuore-della-val-di-fiemme-panchia1.it.html", "location_name": "Panchia", "lat": 46.2856013, "lon": 11.5461727, "nearest_resort": {"id": "val_di_fiemme", "name": "Val di Fiemme / Obereggen"}, "drive_minutes": 7.5, "distance_km": 6.2, "score": 9.6, "reviews": 34, "is_house": true, "min_price_seen": 137.6, "best_smart_score": 70.6, "last_seen_date": "2026-11-02 14:24:12", "times_seen": 6, "max_guests_seen": 4}, {"id": 123, "name": "Albergo Ristorante Alle Codole", "url": "https://www.booking.com/hotel/it/albergo-ristorante-alle-codole.it.html", "location_name": "Canale d'Agordo", "lat": 46.356732286571734, "lon": 11.913385391235352, "nearest_resort": {"id": "alpe_lusia_san_pellegrino", "name": "Alpe Lusia / Passo San Pellegrino"}, "drive_minutes": 7.2, "distance_km": 4.3, "score": 9.2, "reviews": 393, "is_house": false, "min_price_seen": 120.0, "best_smart_score": 70.4, "last_seen_date": "2026-11-01 18:29:39", "times_seen": 1, "max_guests_seen": 2}, {"id": 77, "name": "Appartaments Sanderhof", "url": "https://www.booking.com/hotel/it/appartaments-sanderhof.it.html", "location_name": "La Valle", "lat": 46.6577188, "lon": 11.9243258, "nearest_resort": {"id": "alta_badia", "name": "Alta Badia (Sellaronda)"}, "drive_minutes": 16.2, "distance_km": 9.1, "score": 9.4, "reviews": 156, "is_house": true, "min_price_seen": 107.0, "best_smart_score": 70.3, "last_seen_date": "2026-10-27 14:24:38", "times_seen": 4, "max_guests_seen": 4}, {"id": 196, "name": "Angolo relax", "url": "https://www.booking.com/hotel/it/angolo-relax-cencenighe-agordino.it.html", "location_name": "Cencenighe Agordino", "lat": 46.3520446, "lon": 11.9687137, "nearest_resort": {"id": "alpe_lusia_san_pellegrino", "name": "Alpe Lusia / Passo San Pellegrino"}, "drive_minutes": 11.4, "distance_km": 8.5, "score": 9.5, "reviews": 8, "is_house": true, "min_price_seen": 109.8, "best_smart_score": 70.1, "last_seen_date": "2026-11-02 14:22:53", "times_seen": 10, "max_guests_seen": 4}, {"id": 159, "name": "Sarca Lodge Val Rendena", "url": "https://www.booking.com/hotel/it/camping-val-rendena.it.html", "location_name": "Dare", "lat": 46.0735432307584, "lon": 10.7211756706238, "nearest_resort": {"id": "campiglio_dolomiti_brenta", "name": "Madonna di Campiglio / Pinzolo / Folgarida"}, "drive_minutes": 13.9, "distance_km": 11.4, "score": 8.7, "reviews": 26, "is_house": true, "min_price_seen": 99.8, "best_smart_score": 70.0, "last_seen_date": "2026-11-01 18:51:57", "times_seen": 2, "max_guests_seen": 4}, {"id": 203, "name": "Tabià Fregona, Chalet Alpino con vista e stile tradizionale", "url": "https://www.booking.com/hotel/it/vacanza-in-maso.it.html", "location_name": "Fregona", "lat": 46.3685192660545, "lon": 11.9071891847409, "nearest_resort": {"id": "alpe_lusia_san_pellegrino", "name": "Alpe Lusia / Passo San Pellegrino"}, "drive_minutes": 9.3, "distance_km": 4.5, "score": 9.6, "reviews": 11, "is_house": true, "min_price_seen": 121.0, "best_smart_score": 70.0, "last_seen_date": "2026-11-02 14:24:12", "times_seen": 7, "max_guests_seen": 4}, {"id": 124, "name": "Best Western Hotel Nevada", "url": "https://www.booking.com/hotel/it/nevada-san-vito-di-cadore.it.html", "location_name": "San Vito di Cadore", "lat": 46.461661, "lon": 12.20463, "nearest_resort": {"id": "cortina", "name": "Cortina d'Ampezzo (Tofane / Faloria / 5 Torri)"}, "drive_minutes": 10.2, "distance_km": 10.8, "score": 8.5, "reviews": 947, "is_house": false, "min_price_seen": 98.0, "best_smart_score": 69.9, "last_seen_date": "2026-11-01 18:49:07", "times_seen": 2, "max_guests_seen": 3}, {"id": 125, "name": "Casetta CuCù", "url": "https://www.booking.com/hotel/it/casetta-cucu.it.html", "location_name": "San Vito di Cadore", "lat": 46.4553049, "lon": 12.2093178, "nearest_resort": {"id": "cortina", "name": "Cortina d'Ampezzo (Tofane / Faloria / 5 Torri)"}, "drive_minutes": 12.1, "distance_km": 11.9, "score": 9.3, "reviews": 34, "is_house": false, "min_price_seen": 99.6, "best_smart_score": 69.9, "last_seen_date": "2026-11-01 18:49:07", "times_seen": 2, "max_guests_seen": 3}, {"id": 193, "name": "Hotel Stella Alpina", "url": "https://www.booking.com/hotel/it/stella-alpina-bellamonte.it.html", "location_name": "Bellamonte", "lat": 46.313499, "lon": 11.661334, "nearest_resort": {"id": "val_di_fiemme", "name": "Val di Fiemme / Obereggen"}, "drive_minutes": 8.1, "distance_km": 6.4, "score": 8.7, "reviews": 520, "is_house": false, "min_price_seen": 109.0, "best_smart_score": 69.7, "last_seen_date": "2026-11-01 18:53:09", "times_seen": 1, "max_guests_seen": 3}, {"id": 212, "name": "tabià piz meda", "url": "https://www.booking.com/hotel/it/tabia-piz-meda.it.html", "location_name": "Moena", "lat": 46.3772745, "lon": 11.6691064, "nearest_resort": {"id": "val_di_fassa", "name": "Val di Fassa / Carezza (Sellaronda)"}, "drive_minutes": 9.7, "distance_km": 6.2, "score": 9.8, "reviews": 16, "is_house": true, "min_price_seen": 129.8, "best_smart_score": 69.5, "last_seen_date": "2026-11-02 14:24:12", "times_seen": 3, "max_guests_seen": 4}, {"id": 127, "name": "Camping Sass Dlacia", "url": "https://www.booking.com/hotel/it/camping-sass-dlacia-s-r-l.it.html", "location_name": "San Cassiano", "lat": 46.5541091496209, "lon": 11.9701731204987, "nearest_resort": {"id": "alta_badia", "name": "Alta Badia (Sellaronda)"}, "drive_minutes": 5.1, "distance_km": 3.5, "score": 8.8, "reviews": 479, "is_house": false, "min_price_seen": 121.8, "best_smart_score": 69.3, "last_seen_date": "2026-11-01 18:49:41", "times_seen": 3, "max_guests_seen": 3}, {"id": 116, "name": "B and B nonna Rosa vista Lagorai", "url": "https://www.booking.com/hotel/it/b-and-b-nonna-rosa-vista-lagorai.it.html", "location_name": "Capriana", "lat": 46.264634, "lon": 11.338671, "nearest_resort": {"id": "val_di_fiemme", "name": "Val di Fiemme / Obereggen"}, "drive_minutes": 16.5, "distance_km": 12.7, "score": 9.79, "reviews": 167, "is_house": false, "min_price_seen": 97.4, "best_smart_score": 69.2, "last_seen_date": "2026-11-01 18:46:44", "times_seen": 2, "max_guests_seen": 3}, {"id": 122, "name": "Dolomites Charme Chalet", "url": "https://www.booking.com/hotel/it/dolomites-charme-chalet.it.html", "location_name": "Colle Santa Lucia", "lat": 46.449112, "lon": 12.019648, "nearest_resort": {"id": "ski_civetta", "name": "Ski Civetta (Alleghe / Zoldo / Selva di Cadore)"}, "drive_minutes": 15.3, "distance_km": 6.8, "score": 9.2, "reviews": 64, "is_house": true, "min_price_seen": 110.0, "best_smart_score": 69.0, "last_seen_date": "2026-11-01 18:34:53", "times_seen": 2, "max_guests_seen": 4}, {"id": 141, "name": "Dolomites Smart Holidays", "url": "https://www.booking.com/hotel/it/dolomitenhof-rasen-antholz.it.html", "location_name": "Valdaora", "lat": 46.7723603146142, "lon": 12.034057974815369, "nearest_resort": {"id": "kronplatz", "name": "Plan de Corones (Kronplatz)"}, "drive_minutes": 4.5, "distance_km": 3.2, "score": 8.6, "reviews": 1332, "is_house": false, "min_price_seen": 121.0, "best_smart_score": 68.9, "last_seen_date": "2026-11-01 18:32:44", "times_seen": 1, "max_guests_seen": 2}, {"id": 195, "name": "Appartamenti Vittoria", "url": "https://www.booking.com/hotel/it/appartamenti-vittoria-rocca-pietore.it.html", "location_name": "Rocca Pietore", "lat": 46.42786805093603, "lon": 11.958201990351887, "nearest_resort": {"id": "ski_civetta", "name": "Ski Civetta (Alleghe / Zoldo / Selva di Cadore)"}, "drive_minutes": 11.5, "distance_km": 8.7, "score": 8.9, "reviews": 51, "is_house": true, "min_price_seen": 123.6, "best_smart_score": 68.9, "last_seen_date": "2026-11-01 18:54:02", "times_seen": 1, "max_guests_seen": 4}, {"id": 150, "name": "Agritur Bontempelli", "url": "https://www.booking.com/hotel/it/agritur-bontempelli.it.html", "location_name": "Pellizzano", "lat": 46.31308073028575, "lon": 10.78446984240145, "nearest_resort": {"id": "campiglio_dolomiti_brenta", "name": "Madonna di Campiglio / Pinzolo / Folgarida"}, "drive_minutes": 11.2, "distance_km": 6.8, "score": 8.5, "reviews": 58, "is_house": false, "min_price_seen": 95.8, "best_smart_score": 68.8, "last_seen_date": "2026-11-01 18:33:42", "times_seen": 1, "max_guests_seen": 2}, {"id": 169, "name": "Residence Wiesenheim", "url": "https://www.booking.com/hotel/it/residence-wiesenheim.it.html", "location_name": "Trodena", "lat": 46.32078555781509, "lon": 11.355217695236206, "nearest_resort": {"id": "val_di_fiemme", "name": "Val di Fiemme / Obereggen"}, "drive_minutes": 17.9, "distance_km": 14.2, "score": 9.4, "reviews": 156, "is_house": true, "min_price_seen": 102.8, "best_smart_score": 68.8, "last_seen_date": "2026-11-01 18:46:44", "times_seen": 1, "max_guests_seen": 4}, {"id": 132, "name": "Ragitt Stodl Ferienwohnungen", "url": "https://www.booking.com/hotel/it/ragitt-stodl-ferienwohnungen-vols-am-schlern.it.html", "location_name": "Fié allo Sciliar", "lat": 46.5035411, "lon": 11.5181631, "nearest_resort": {"id": "val_gardena", "name": "Val Gardena / Alpe di Siusi (Sellaronda)"}, "drive_minutes": 15.9, "distance_km": 9.9, "score": 9.6, "reviews": 60, "is_house": true, "min_price_seen": 115.0, "best_smart_score": 68.7, "last_seen_date": "2026-11-01 18:31:59", "times_seen": 1, "max_guests_seen": 4}, {"id": 161, "name": "Park Hotel Sancelso", "url": "https://www.booking.com/hotel/it/sancelso.it.html", "location_name": "Bellamonte", "lat": 46.312819712056545, "lon": 11.666396856307983, "nearest_resort": {"id": "val_di_fiemme", "name": "Val di Fiemme / Obereggen"}, "drive_minutes": 8.6, "distance_km": 6.8, "score": 8.6, "reviews": 471, "is_house": false, "min_price_seen": 109.8, "best_smart_score": 68.6, "last_seen_date": "2026-11-01 18:34:20", "times_seen": 1, "max_guests_seen": 2}, {"id": 181, "name": "Polzhof", "url": "https://www.booking.com/hotel/it/polzhof.it.html", "location_name": "Castelrotto", "lat": 46.58069328761814, "lon": 11.595983505249023, "nearest_resort": {"id": "val_gardena", "name": "Val Gardena / Alpe di Siusi (Sellaronda)"}, "drive_minutes": 13.5, "distance_km": 8.2, "score": 9.8, "reviews": 56, "is_house": false, "min_price_seen": 112.0, "best_smart_score": 68.4, "last_seen_date": "2026-11-01 18:50:22", "times_seen": 1, "max_guests_seen": 3}, {"id": 149, "name": "Villetta sulle Dolomiti appartamento Ruatti", "url": "https://www.booking.com/hotel/it/appartamento-in-villetta-sulle-dolomiti-di-brenta.it.html", "location_name": "Pracorno di Rabbi", "lat": 46.372616870441, "lon": 10.887380463303, "nearest_resort": {"id": "campiglio_dolomiti_brenta", "name": "Madonna di Campiglio / Pinzolo / Folgarida"}, "drive_minutes": 19.6, "distance_km": 14.1, "score": 9.3, "reviews": 41, "is_house": true, "min_price_seen": 86.0, "best_smart_score": 68.0, "last_seen_date": "2026-11-01 18:51:57", "times_seen": 2, "max_guests_seen": 4}, {"id": 158, "name": "Albergo Locanda Mezzosoldo", "url": "https://www.booking.com/hotel/it/albergo-locanda-mezzosoldo.it.html", "location_name": "Mortaso", "lat": 46.10646851661835, "lon": 10.739548802375793, "nearest_resort": {"id": "campiglio_dolomiti_brenta", "name": "Madonna di Campiglio / Pinzolo / Folgarida"}, "drive_minutes": 8.2, "distance_km": 7.0, "score": 8.3, "reviews": 205, "is_house": false, "min_price_seen": 106.2, "best_smart_score": 68.0, "last_seen_date": "2026-11-01 18:33:42", "times_seen": 1, "max_guests_seen": 2}, {"id": 145, "name": "Galler am Berg", "url": "https://www.booking.com/hotel/it/galler-am-berg.it.html", "location_name": "San Candido", "lat": 46.7375721283589, "lon": 12.317723035812378, "nearest_resort": {"id": "tre_cime", "name": "3 Cime Dolomiti (Sesto / San Candido)"}, "drive_minutes": 15.0, "distance_km": 5.8, "score": 9.4, "reviews": 84, "is_house": false, "min_price_seen": 100.8, "best_smart_score": 67.9, "last_seen_date": "2026-11-01 18:33:03", "times_seen": 1, "max_guests_seen": 2}, {"id": 136, "name": "Hellweger Apartments", "url": "https://www.booking.com/hotel/it/ferienwohnungen-hellweger.it.html", "location_name": "Anterselva di Mezzo", "lat": 46.85930457839159, "lon": 12.102269983370206, "nearest_resort": {"id": "kronplatz", "name": "Plan de Corones (Kronplatz)"}, "drive_minutes": 17.2, "distance_km": 15.1, "score": 9.3, "reviews": 119, "is_house": true, "min_price_seen": 108.2, "best_smart_score": 67.9, "last_seen_date": "2026-11-01 18:32:42", "times_seen": 1, "max_guests_seen": 4}, {"id": 157, "name": "Apartments and holidays Cav Paolo Tione di Trento", "url": "https://www.booking.com/hotel/it/apartments-and-holidays-cav-paolo-tione-di-trento.it.html", "location_name": "Tione di Trento", "lat": 46.0308154, "lon": 10.7239036, "nearest_resort": {"id": "campiglio_dolomiti_brenta", "name": "Madonna di Campiglio / Pinzolo / Folgarida"}, "drive_minutes": 20.8, "distance_km": 17.1, "score": 9.59, "reviews": 49, "is_house": true, "min_price_seen": 85.0, "best_smart_score": 67.8, "last_seen_date": "2026-11-01 18:51:57", "times_seen": 2, "max_guests_seen": 4}, {"id": 143, "name": "Haus Aron", "url": "https://www.booking.com/hotel/it/haus-aron.it.html", "location_name": "Brunico", "lat": 46.809388, "lon": 11.948081, "nearest_resort": {"id": "kronplatz", "name": "Plan de Corones (Kronplatz)"}, "drive_minutes": 12.6, "distance_km": 6.7, "score": 9.2, "reviews": 216, "is_house": false, "min_price_seen": 115.8, "best_smart_score": 67.4, "last_seen_date": "2026-11-01 18:51:09", "times_seen": 2, "max_guests_seen": 3}, {"id": 206, "name": "Casa AQ27 sulle piste da sci", "url": "https://www.booking.com/hotel/it/casa-aq27.it.html", "location_name": "Falcade", "lat": 46.3432896, "lon": 11.8237614, "nearest_resort": {"id": "alpe_lusia_san_pellegrino", "name": "Alpe Lusia / Passo San Pellegrino"}, "drive_minutes": 16.6, "distance_km": 10.2, "score": 8.7, "reviews": 23, "is_house": true, "min_price_seen": 94.6, "best_smart_score": 67.3, "last_seen_date": "2026-11-02 14:24:12", "times_seen": 4, "max_guests_seen": 4}, {"id": 197, "name": "Casa Ciotoli", "url": "https://www.booking.com/hotel/it/casa-ciotoli.it.html", "location_name": "Falcade", "lat": 46.343275528523, "lon": 11.823670814819, "nearest_resort": {"id": "alpe_lusia_san_pellegrino", "name": "Alpe Lusia / Passo San Pellegrino"}, "drive_minutes": 16.6, "distance_km": 10.2, "score": 9.0, "reviews": 27, "is_house": true, "min_price_seen": 100.4, "best_smart_score": 67.2, "last_seen_date": "2026-11-02 14:24:12", "times_seen": 5, "max_guests_seen": 4}, {"id": 177, "name": "Ciasa Coleto", "url": "https://www.booking.com/hotel/it/ciasa-coleto.it.html", "location_name": "San Vito di Cadore", "lat": 46.4609096, "lon": 12.2040454, "nearest_resort": {"id": "cortina", "name": "Cortina d'Ampezzo (Tofane / Faloria / 5 Torri)"}, "drive_minutes": 11.2, "distance_km": 10.9, "score": 9.1, "reviews": 67, "is_house": false, "min_price_seen": 115.6, "best_smart_score": 67.1, "last_seen_date": "2026-11-01 18:49:07", "times_seen": 1, "max_guests_seen": 3}, {"id": 146, "name": "Appartement Maria Leiter", "url": "https://www.booking.com/hotel/at/haus-maria-leiter.it.html", "location_name": "Sillian", "lat": 46.7483479553271, "lon": 12.422528743482, "nearest_resort": {"id": "tre_cime", "name": "3 Cime Dolomiti (Sesto / San Candido)"}, "drive_minutes": 11.7, "distance_km": 7.6, "score": 9.2, "reviews": 96, "is_house": false, "min_price_seen": 117.8, "best_smart_score": 67.1, "last_seen_date": "2026-11-01 18:33:03", "times_seen": 1, "max_guests_seen": 2}, {"id": 199, "name": "Pragma Apartments - Sky Lodge Bellamonte", "url": "https://www.booking.com/hotel/it/sky-lodge-bellamonte.it.html", "location_name": "Bellamonte", "lat": 46.3166352, "lon": 11.6679675, "nearest_resort": {"id": "val_di_fiemme", "name": "Val di Fiemme / Obereggen"}, "drive_minutes": 10.0, "distance_km": 7.1, "score": 8.6, "reviews": 7, "is_house": true, "min_price_seen": 120.0, "best_smart_score": 66.9, "last_seen_date": "2026-11-24 10:31:51", "times_seen": 9, "max_guests_seen": 4}, {"id": 155, "name": "Baita Scaia", "url": "https://www.booking.com/hotel/it/baita-scaia-cogolo.it.html", "location_name": "Cogolo", "lat": 46.35532908166157, "lon": 10.69280594587326, "nearest_resort": {"id": "campiglio_dolomiti_brenta", "name": "Madonna di Campiglio / Pinzolo / Folgarida"}, "drive_minutes": 20.5, "distance_km": 14.7, "score": 9.7, "reviews": 160, "is_house": true, "min_price_seen": 100.2, "best_smart_score": 66.8, "last_seen_date": "2026-11-01 18:33:42", "times_seen": 1, "max_guests_seen": 4}, {"id": 109, "name": "Casa Mowgli - Residence Sussy", "url": "https://www.booking.com/hotel/it/casa-mowgli.it.html", "location_name": "Falcade", "lat": 46.343657421481, "lon": 11.823795341278, "nearest_resort": {"id": "alpe_lusia_san_pellegrino", "name": "Alpe Lusia / Passo San Pellegrino"}, "drive_minutes": 16.7, "distance_km": 10.2, "score": 8.8, "reviews": 50, "is_house": true, "min_price_seen": 102.0, "best_smart_score": 66.8, "last_seen_date": "2026-11-01 18:28:09", "times_seen": 2, "max_guests_seen": 4}, {"id": 133, "name": "Kühlerhof", "url": "https://www.booking.com/hotel/it/kuhlerhof.it.html", "location_name": "Anterselva di Mezzo", "lat": 46.87563402776573, "lon": 12.13068361187402, "nearest_resort": {"id": "kronplatz", "name": "Plan de Corones (Kronplatz)"}, "drive_minutes": 19.7, "distance_km": 18.2, "score": 9.0, "reviews": 152, "is_house": false, "min_price_seen": 71.2, "best_smart_score": 66.7, "last_seen_date": "2026-11-01 18:51:08", "times_seen": 2, "max_guests_seen": 3}, {"id": 97, "name": "Donatella&Thomas", "url": "https://www.booking.com/hotel/it/donatella-amp-thomas.it.html", "location_name": "Siror", "lat": 46.187863884541, "lon": 11.829812738623, "nearest_resort": {"id": "san_martino", "name": "San Martino di Castrozza / Passo Rolle"}, "drive_minutes": 18.1, "distance_km": 11.3, "score": 9.5, "reviews": 17, "is_house": true, "min_price_seen": 96.4, "best_smart_score": 66.5, "last_seen_date": "2026-10-30 13:50:24", "times_seen": 1, "max_guests_seen": 4}, {"id": 115, "name": "B&B Signora Elvira", "url": "https://www.booking.com/hotel/it/b-amp-b-signora-elvira-capriana.it.html", "location_name": "Capriana", "lat": 46.262017, "lon": 11.337018, "nearest_resort": {"id": "val_di_fiemme", "name": "Val di Fiemme / Obereggen"}, "drive_minutes": 17.4, "distance_km": 13.2, "score": 9.3, "reviews": 150, "is_house": false, "min_price_seen": 93.0, "best_smart_score": 66.3, "last_seen_date": "2026-11-01 18:27:25", "times_seen": 1, "max_guests_seen": 2}, {"id": 119, "name": "Locanda Rondolost", "url": "https://www.booking.com/hotel/it/locanda-rondolost.it.html", "location_name": "Cencenighe Agordino", "lat": 46.34623211245915, "lon": 11.969191906109836, "nearest_resort": {"id": "alpe_lusia_san_pellegrino", "name": "Alpe Lusia / Passo San Pellegrino"}, "drive_minutes": 12.0, "distance_km": 9.0, "score": 8.5, "reviews": 523, "is_house": false, "min_price_seen": 108.0, "best_smart_score": 66.3, "last_seen_date": "2026-11-01 18:48:32", "times_seen": 4, "max_guests_seen": 3}, {"id": 164, "name": "Garni al Barance", "url": "https://www.booking.com/hotel/it/garni-al-barance.it.html", "location_name": "Selva di Cadore", "lat": 46.44206431835791, "lon": 12.064436717474337, "nearest_resort": {"id": "ski_civetta", "name": "Ski Civetta (Alleghe / Zoldo / Selva di Cadore)"}, "drive_minutes": 7.7, "distance_km": 1.5, "score": 9.2, "reviews": 178, "is_house": false, "min_price_seen": 136.0, "best_smart_score": 66.3, "last_seen_date": "2026-11-01 18:34:53", "times_seen": 1, "max_guests_seen": 2}, {"id": 153, "name": "Villetta sulle dolomiti Appartamento Pracorno", "url": "https://www.booking.com/hotel/it/villetta-sulle-dolomiti-pracorno.it.html", "location_name": "Pracorno di Rabbi", "lat": 46.372861796082, "lon": 10.888092447668, "nearest_resort": {"id": "campiglio_dolomiti_brenta", "name": "Madonna di Campiglio / Pinzolo / Folgarida"}, "drive_minutes": 20.1, "distance_km": 14.2, "score": 9.4, "reviews": 31, "is_house": true, "min_price_seen": 89.4, "best_smart_score": 66.2, "last_seen_date": "2026-11-01 18:51:57", "times_seen": 2, "max_guests_seen": 4}, {"id": 172, "name": "Hostel L'Ost - Ostello di Grumes", "url": "https://www.booking.com/hotel/it/hostel-l-39-ost-ostello-di-grumes.it.html", "location_name": "Grumes", "lat": 46.222167462653424, "lon": 11.29395599999998, "nearest_resort": {"id": "val_di_fiemme", "name": "Val di Fiemme / Obereggen"}, "drive_minutes": 21.3, "distance_km": 19.4, "score": 9.0, "reviews": 172, "is_house": false, "min_price_seen": 64.4, "best_smart_score": 66.0, "last_seen_date": "2026-11-01 18:46:44", "times_seen": 1, "max_guests_seen": 3}, {"id": 200, "name": "Casa FALCADE DOLOMITI", "url": "https://www.booking.com/hotel/it/casa-falcade-dolomiti.it.html", "location_name": "Canale d'Agordo", "lat": 46.36442302184591, "lon": 11.942023530688495, "nearest_resort": {"id": "alpe_lusia_san_pellegrino", "name": "Alpe Lusia / Passo San Pellegrino"}, "drive_minutes": 7.6, "distance_km": 5.8, "score": 9.0, "reviews": 6, "is_house": true, "min_price_seen": 134.2, "best_smart_score": 65.8, "last_seen_date": "2026-11-24 10:31:51", "times_seen": 8, "max_guests_seen": 4}, {"id": 214, "name": "Ciasa Saslonch Apartment", "url": "https://www.booking.com/hotel/it/ciasa-saslonch-apartment.it.html", "location_name": "Moena", "lat": 46.3808382, "lon": 11.6619665, "nearest_resort": {"id": "val_di_fassa", "name": "Val di Fassa / Carezza (Sellaronda)"}, "drive_minutes": 11.0, "distance_km": 6.8, "score": 9.5, "reviews": 23, "is_house": true, "min_price_seen": 143.6, "best_smart_score": 65.8, "last_seen_date": "2026-11-02 14:24:01", "times_seen": 2, "max_guests_seen": 4}, {"id": 178, "name": "Maloarhof", "url": "https://www.booking.com/hotel/it/maloarhof.it.html", "location_name": "Alpe di Siusi", "lat": 46.541265963840225, "lon": 11.579359609284428, "nearest_resort": {"id": "val_gardena", "name": "Val Gardena / Alpe di Siusi (Sellaronda)"}, "drive_minutes": 10.3, "distance_km": 3.2, "score": 8.8, "reviews": 5, "is_house": false, "min_price_seen": 102.0, "best_smart_score": 65.7, "last_seen_date": "2026-11-01 18:50:22", "times_seen": 1, "max_guests_seen": 3}, {"id": 121, "name": "Romantic Loft Sottoguda", "url": "https://www.booking.com/hotel/it/romantic-loft-sottoguda.it.html", "location_name": "Sottoguda", "lat": 46.425884708774, "lon": 11.94370762702, "nearest_resort": {"id": "ski_civetta", "name": "Ski Civetta (Alleghe / Zoldo / Selva di Cadore)"}, "drive_minutes": 12.6, "distance_km": 9.7, "score": 9.2, "reviews": 20, "is_house": false, "min_price_seen": 109.0, "best_smart_score": 65.7, "last_seen_date": "2026-11-01 18:29:38", "times_seen": 1, "max_guests_seen": 2}, {"id": 189, "name": "Casa Ariele - Grande Appartamento", "url": "https://www.booking.com/hotel/it/trentino-grande-appartamento.it.html", "location_name": "Vermiglio", "lat": 46.2954506, "lon": 10.6868464, "nearest_resort": {"id": "campiglio_dolomiti_brenta", "name": "Madonna di Campiglio / Pinzolo / Folgarida"}, "drive_minutes": 16.6, "distance_km": 13.0, "score": 9.1, "reviews": 9, "is_house": true, "min_price_seen": 99.6, "best_smart_score": 65.5, "last_seen_date": "2026-11-01 18:51:57", "times_seen": 1, "max_guests_seen": 4}, {"id": 160, "name": "B&B Al Cedro", "url": "https://www.booking.com/hotel/it/bb-al-cedro.it.html", "location_name": "Sporminore", "lat": 46.2368206726857, "lon": 11.0519961632294, "nearest_resort": {"id": "paganella", "name": "Paganella Ski (Andalo / Fai della Paganella)"}, "drive_minutes": 17.7, "distance_km": 12.3, "score": 9.4, "reviews": 214, "is_house": false, "min_price_seen": 98.0, "best_smart_score": 65.4, "last_seen_date": "2026-11-01 18:34:01", "times_seen": 1, "max_guests_seen": 2}, {"id": 207, "name": "Casa Serenity", "url": "https://www.booking.com/hotel/it/residence-sussy-falcade2.it.html", "location_name": "Falcade", "lat": 46.3431585733529, "lon": 11.823151280343, "nearest_resort": {"id": "alpe_lusia_san_pellegrino", "name": "Alpe Lusia / Passo San Pellegrino"}, "drive_minutes": 16.6, "distance_km": 10.2, "score": 9.1, "reviews": 26, "is_house": true, "min_price_seen": 110.2, "best_smart_score": 65.2, "last_seen_date": "2026-11-02 14:24:12", "times_seen": 3, "max_guests_seen": 4}, {"id": 94, "name": "Appartamento Edelweiss", "url": "https://www.booking.com/hotel/it/appartamento-edelweiss-fiera-di-primiero.it.html", "location_name": "Fiera di Primiero", "lat": 46.175521, "lon": 11.8279347, "nearest_resort": {"id": "san_martino", "name": "San Martino di Castrozza / Passo Rolle"}, "drive_minutes": 19.9, "distance_km": 12.8, "score": 8.8, "reviews": 61, "is_house": true, "min_price_seen": 89.6, "best_smart_score": 65.1, "last_seen_date": "2026-10-30 13:50:09", "times_seen": 1, "max_guests_seen": 4}, {"id": 176, "name": "Ciesa Al Drago", "url": "https://www.booking.com/hotel/it/ciesa-al-drago.it.html", "location_name": "Rocca Pietore", "lat": 46.42547084029, "lon": 11.940722902292, "nearest_resort": {"id": "ski_civetta", "name": "Ski Civetta (Alleghe / Zoldo / Selva di Cadore)"}, "drive_minutes": 13.0, "distance_km": 9.9, "score": 8.3, "reviews": 145, "is_house": false, "min_price_seen": 104.0, "best_smart_score": 64.8, "last_seen_date": "2026-11-01 18:48:32", "times_seen": 1, "max_guests_seen": 3}, {"id": 208, "name": "La Casa degli Gnomi", "url": "https://www.booking.com/hotel/it/la-casa-degli-gnomi-pie-falcade.it.html", "location_name": "Falcade", "lat": 46.343285053189, "lon": 11.823799026489, "nearest_resort": {"id": "alpe_lusia_san_pellegrino", "name": "Alpe Lusia / Passo San Pellegrino"}, "drive_minutes": 16.6, "distance_km": 10.2, "score": 9.3, "reviews": 17, "is_house": true, "min_price_seen": 112.0, "best_smart_score": 64.6, "last_seen_date": "2026-11-02 14:04:27", "times_seen": 1, "max_guests_seen": 4}, {"id": 185, "name": "Il Maso del Nonno", "url": "https://www.booking.com/hotel/it/il-maso-del-nonno.it.html", "location_name": "Pracorno di Rabbi", "lat": 46.377686421148, "lon": 10.867885595209, "nearest_resort": {"id": "campiglio_dolomiti_brenta", "name": "Madonna di Campiglio / Pinzolo / Folgarida"}, "drive_minutes": 20.3, "distance_km": 15.8, "score": 9.0, "reviews": 60, "is_house": true, "min_price_seen": 93.4, "best_smart_score": 64.4, "last_seen_date": "2026-11-01 18:51:57", "times_seen": 1, "max_guests_seen": 4}, {"id": 99, "name": "Casa Rosetta nel cuore delle Dolomiti", "url": "https://www.booking.com/hotel/it/casa-rosetta-nel-cuore-delle-dolomiti.it.html", "location_name": "Tonadico", "lat": 46.1826484, "lon": 11.8412713, "nearest_resort": {"id": "san_martino", "name": "San Martino di Castrozza / Passo Rolle"}, "drive_minutes": 20.4, "distance_km": 12.4, "score": 9.5, "reviews": 23, "is_house": true, "min_price_seen": 93.8, "best_smart_score": 64.3, "last_seen_date": "2026-10-30 13:51:10", "times_seen": 1, "max_guests_seen": 4}, {"id": 174, "name": "La Casa Degli Artisti - presso Sussy Residence", "url": "https://www.booking.com/hotel/it/la-casa-degli-artisti-presso-sussy-residence.it.html", "location_name": "Falcade", "lat": 46.343373931143, "lon": 11.823359144211, "nearest_resort": {"id": "alpe_lusia_san_pellegrino", "name": "Alpe Lusia / Passo San Pellegrino"}, "drive_minutes": 16.6, "distance_km": 10.2, "score": 9.2, "reviews": 13, "is_house": true, "min_price_seen": 109.6, "best_smart_score": 64.2, "last_seen_date": "2026-11-02 14:24:12", "times_seen": 3, "max_guests_seen": 4}, {"id": 180, "name": "Apartment La Brunella", "url": "https://www.booking.com/hotel/it/apartment-brunelle.it.html", "location_name": "Laion", "lat": 46.607654770867, "lon": 11.56925705162, "nearest_resort": {"id": "val_gardena", "name": "Val Gardena / Alpe di Siusi (Sellaronda)"}, "drive_minutes": 17.0, "distance_km": 11.7, "score": 8.6, "reviews": 44, "is_house": true, "min_price_seen": 107.6, "best_smart_score": 64.1, "last_seen_date": "2026-11-01 18:50:22", "times_seen": 1, "max_guests_seen": 4}, {"id": 175, "name": "Appartamento Elisa", "url": "https://www.booking.com/hotel/it/appartamento-elisa-taibon.it.html", "location_name": "Taibon", "lat": 46.301214416455, "lon": 12.010455558896, "nearest_resort": {"id": "alpe_lusia_san_pellegrino", "name": "Alpe Lusia / Passo San Pellegrino"}, "drive_minutes": 20.2, "distance_km": 15.7, "score": 9.7, "reviews": 26, "is_house": true, "min_price_seen": 102.0, "best_smart_score": 63.7, "last_seen_date": "2026-11-01 18:48:32", "times_seen": 2, "max_guests_seen": 4}, {"id": 187, "name": "Appartamento Piazza dei Monari", "url": "https://www.booking.com/hotel/it/appartamento-piazza-dei-monari.it.html", "location_name": "Cogolo", "lat": 46.351262903810856, "lon": 10.693664061011646, "nearest_resort": {"id": "campiglio_dolomiti_brenta", "name": "Madonna di Campiglio / Pinzolo / Folgarida"}, "drive_minutes": 18.6, "distance_km": 14.3, "score": 8.9, "reviews": 9, "is_house": true, "min_price_seen": 93.8, "best_smart_score": 63.5, "last_seen_date": "2026-11-01 18:51:57", "times_seen": 1, "max_guests_seen": 4}, {"id": 194, "name": "Apartment \"El Cor\" Dolomites", "url": "https://www.booking.com/hotel/it/el-cor.it.html", "location_name": "Taibon", "lat": 46.30448064758228, "lon": 12.008780033854837, "nearest_resort": {"id": "alpe_lusia_san_pellegrino", "name": "Alpe Lusia / Passo San Pellegrino"}, "drive_minutes": 21.1, "distance_km": 16.1, "score": 9.8, "reviews": 47, "is_house": true, "min_price_seen": 104.4, "best_smart_score": 63.5, "last_seen_date": "2026-11-01 18:54:02", "times_seen": 1, "max_guests_seen": 4}, {"id": 162, "name": "Casa Lazer", "url": "https://www.booking.com/hotel/it/casa-lazer.it.html", "location_name": "Tonadico", "lat": 46.1848245, "lon": 11.8388711, "nearest_resort": {"id": "san_martino", "name": "San Martino di Castrozza / Passo Rolle"}, "drive_minutes": 19.2, "distance_km": 12.0, "score": 9.4, "reviews": 56, "is_house": true, "min_price_seen": 113.0, "best_smart_score": 63.2, "last_seen_date": "2026-11-01 18:34:20", "times_seen": 1, "max_guests_seen": 4}, {"id": 163, "name": "Albergo al Sole", "url": "https://www.booking.com/hotel/it/albergo-al-sole-zoldo-alto.it.html", "location_name": "Val di Zoldo", "lat": 46.3829153087901, "lon": 12.119888819688981, "nearest_resort": {"id": "ski_civetta", "name": "Ski Civetta (Alleghe / Zoldo / Selva di Cadore)"}, "drive_minutes": 12.0, "distance_km": 5.1, "score": 8.7, "reviews": 149, "is_house": false, "min_price_seen": 126.0, "best_smart_score": 63.0, "last_seen_date": "2026-11-01 18:34:53", "times_seen": 1, "max_guests_seen": 2}, {"id": 211, "name": "Casa Cortina - presso Sussy Residence", "url": "https://www.booking.com/hotel/it/casa-cortina-presso-sussy-residence.it.html", "location_name": "Falcade", "lat": 46.34357390601, "lon": 11.823305500031, "nearest_resort": {"id": "alpe_lusia_san_pellegrino", "name": "Alpe Lusia / Passo San Pellegrino"}, "drive_minutes": 16.6, "distance_km": 10.2, "score": 8.9, "reviews": 13, "is_house": true, "min_price_seen": 112.2, "best_smart_score": 62.9, "last_seen_date": "2026-11-02 14:24:12", "times_seen": 2, "max_guests_seen": 4}, {"id": 138, "name": "Untersinnerhof Gsies", "url": "https://www.booking.com/hotel/it/untersinnerhof-gsies.it.html", "location_name": "Valle Di Casies", "lat": 46.765248341583025, "lon": 12.161416795449526, "nearest_resort": {"id": "kronplatz", "name": "Plan de Corones (Kronplatz)"}, "drive_minutes": 17.4, "distance_km": 15.4, "score": 9.4, "reviews": 121, "is_house": false, "min_price_seen": 109.2, "best_smart_score": 62.8, "last_seen_date": "2026-11-01 18:51:08", "times_seen": 2, "max_guests_seen": 3}, {"id": 135, "name": "Hotel Bruggerwirt", "url": "https://www.booking.com/hotel/it/bruggerwirt.it.html", "location_name": "Anterselva di Mezzo", "lat": 46.85887874161103, "lon": 12.099380493164062, "nearest_resort": {"id": "kronplatz", "name": "Plan de Corones (Kronplatz)"}, "drive_minutes": 16.4, "distance_km": 15.0, "score": 8.8, "reviews": 245, "is_house": false, "min_price_seen": 105.0, "best_smart_score": 62.7, "last_seen_date": "2026-11-01 18:32:42", "times_seen": 1, "max_guests_seen": 2}, {"id": 198, "name": "Casa Focobon - presso Sussy residence", "url": "https://www.booking.com/hotel/it/appartamento-focobon.it.html", "location_name": "Falcade", "lat": 46.3429274064886, "lon": 11.8226809520654, "nearest_resort": {"id": "alpe_lusia_san_pellegrino", "name": "Alpe Lusia / Passo San Pellegrino"}, "drive_minutes": 15.8, "distance_km": 9.7, "score": 8.6, "reviews": 16, "is_house": true, "min_price_seen": 116.0, "best_smart_score": 62.7, "last_seen_date": "2026-11-02 14:24:12", "times_seen": 7, "max_guests_seen": 4}, {"id": 201, "name": "La tana del Lupo", "url": "https://www.booking.com/hotel/it/la-tana-del-lupo-falcade.it.html", "location_name": "Falcade", "lat": 46.343372702929, "lon": 11.823762041666999, "nearest_resort": {"id": "alpe_lusia_san_pellegrino", "name": "Alpe Lusia / Passo San Pellegrino"}, "drive_minutes": 16.6, "distance_km": 10.2, "score": 8.4, "reviews": 35, "is_house": true, "min_price_seen": 112.2, "best_smart_score": 62.6, "last_seen_date": "2026-11-02 14:23:49", "times_seen": 5, "max_guests_seen": 4}, {"id": 210, "name": "Casa Lares", "url": "https://www.booking.com/hotel/it/casa-lares.it.html", "location_name": "Falcade", "lat": 46.343239513556, "lon": 11.823762943588, "nearest_resort": {"id": "alpe_lusia_san_pellegrino", "name": "Alpe Lusia / Passo San Pellegrino"}, "drive_minutes": 16.6, "distance_km": 10.2, "score": 8.5, "reviews": 15, "is_house": true, "min_price_seen": 111.0, "best_smart_score": 62.3, "last_seen_date": "2026-11-02 14:24:12", "times_seen": 2, "max_guests_seen": 4}, {"id": 209, "name": "Casa Pisolo - presso Sussy Residence", "url": "https://www.booking.com/hotel/it/appartamento-pisolo-falcade.it.html", "location_name": "Falcade", "lat": 46.3433739311429, "lon": 11.8239492301941, "nearest_resort": {"id": "alpe_lusia_san_pellegrino", "name": "Alpe Lusia / Passo San Pellegrino"}, "drive_minutes": 16.6, "distance_km": 10.2, "score": 9.0, "reviews": 10, "is_house": true, "min_price_seen": 115.2, "best_smart_score": 62.0, "last_seen_date": "2026-11-02 14:24:12", "times_seen": 3, "max_guests_seen": 4}];
+
+        let map = null;
+        let hotelMarkers = [];
+        let currentResults = [];
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function buildAffiliateUrl(baseUrl) {
+            const raw = String(baseUrl ?? '').trim();
+            if (!/^https?:\/\//i.test(raw)) return '#';
+            const aid = (document.getElementById('aid-input')?.value || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+            if (!aid) return raw;
+            const sep = raw.includes('?') ? '&' : '?';
+            return `${raw}${sep}aid=${encodeURIComponent(aid)}&label=alpine-deal`;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initMap();
+            populateResorts();
+            bindListeners();
+            applyFilters();
+        });
+
+        function initMap() {
+            map = L.map('map', { zoomControl: true }).setView([46.40, 11.85], 10);
+            const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors',
+                maxZoom: 19
+            }).addTo(map);
+            const esriTopo = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', {
+                attribution: 'Tiles &copy; Esri, USGS, NPS',
+                maxZoom: 18
+            });
+            const openTopo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+                attribution: 'Map &copy; OpenStreetMap, OpenTopoMap',
+                maxZoom: 17
+            });
+
+            L.control.layers({
+                "🗺️ Street (OpenStreetMap)": osm,
+                "🏔️ Alpine Relief (Esri Topo)": esriTopo,
+                "🧭 Contours (OpenTopoMap)": openTopo
+            }, null, { position: 'topright' }).addTo(map);
+
+            RESORTS.forEach(r => {
+                const hubs = (r.hubs && r.hubs.length > 0) ? r.hubs : [r.hub];
+                hubs.forEach(hub => {
+                    const icon = L.divIcon({
+                        className: 'custom-hub-marker',
+                        html: '⛷️',
+                        iconSize: [26, 26],
+                        iconAnchor: [13, 13]
+                    });
+                    const marker = L.marker([hub.lat, hub.lon], { icon }).addTo(map);
+                    marker.bindPopup(`
+                        <div style="font-family: sans-serif; color: #111;">
+                            <strong style="font-size: 14px;">${escapeHtml(r.name)}</strong><br>
+                            <span>Lift Hub: <b>${escapeHtml(hub.name)}</b></span><br>
+                            <span style="color: #0284c7; font-weight: bold;">${escapeHtml(r.slope_km)} km slopes</span><br>
+                            <button data-resort-id="${escapeHtml(r.id)}" onclick="selectResortFromMap(this.dataset.resortId, ${Number(hub.lat)}, ${Number(hub.lon)})" style="margin-top:6px; padding:4px 8px; font-size:11px; cursor:pointer;">
+                                Filter this Ski Area
+                            </button>
+                        </div>
+                    `);
+                });
+            });
+        }
+
+        window.selectResortFromMap = function(resortId, lat, lon) {
+            document.getElementById('resort-select').value = resortId;
+            map.setView([lat, lon], 11);
+            applyFilters();
+        };
+
+        function populateResorts() {
+            const sel = document.getElementById('resort-select');
+            RESORTS.forEach(r => {
+                const opt = document.createElement('option');
+                opt.value = r.id;
+                opt.textContent = `${r.name} (${r.slope_km} km slopes)`;
+                sel.appendChild(opt);
+            });
+        }
+
+        function bindListeners() {
+            document.getElementById('resort-select').addEventListener('change', applyFilters);
+            document.getElementById('property-type-select').addEventListener('change', applyFilters);
+            document.getElementById('adults-input').addEventListener('change', applyFilters);
+            document.getElementById('children-input').addEventListener('change', applyFilters);
+            document.getElementById('aid-input').addEventListener('input', applyFilters);
+            document.getElementById('sort-select').addEventListener('change', applyFilters);
+            document.getElementById('max-drive-slider').addEventListener('input', (e) => {
+                document.getElementById('max-drive-val').textContent = `${e.target.value} min`;
+                applyFilters();
+            });
+        }
+
+        function applyFilters() {
+            const resortId = document.getElementById('resort-select').value;
+            const propType = document.getElementById('property-type-select').value;
+            const maxDrive = parseFloat(document.getElementById('max-drive-slider').value) || 30;
+            const adults = Math.max(1, parseInt(document.getElementById('adults-input').value || '2', 10) || 2);
+            const children = Math.max(0, parseInt(document.getElementById('children-input').value || '0', 10) || 0);
+            const totalGuests = adults + children;
+            const effGuests = Math.max(1.0, adults + 0.55 * children);
+            const guestsLabel = children > 0 ? `${adults} ad + ${children} kids` : `${adults} adults`;
+            const sortBy = document.getElementById('sort-select').value;
+
+            let filtered = RAW_GEMS.filter(g => {
+                if (resortId !== 'all' && g.nearest_resort?.id !== resortId) return false;
+                if (g.drive_minutes > maxDrive) return false;
+                if (propType === 'entire_place' && !g.is_house) return false;
+                if (propType === 'hotel' && g.is_house) return false;
+                if (totalGuests > 2 && (g.max_guests_seen || 2) < totalGuests) return false;
+                return true;
+            }).map(g => {
+                const estNight = g.min_price_seen > 0 ? Math.round((g.min_price_seen / 2.0) * effGuests) : 0;
+                return {
+                    ...g,
+                    est_family_night: estNight,
+                    price_formatted: estNight > 0 ? `from € ${estNight}` : 'N/A',
+                    guests_label: guestsLabel,
+                    tagged_url: buildAffiliateUrl(g.url)
+                };
+            });
+
+            if (sortBy === 'price_asc') {
+                filtered.sort((a, b) => a.est_family_night - b.est_family_night);
+            } else if (sortBy === 'drive_asc') {
+                filtered.sort((a, b) => a.drive_minutes - b.drive_minutes);
+            } else if (sortBy === 'score_desc') {
+                filtered.sort((a, b) => (b.score || 0) - (a.score || 0));
+            } else {
+                filtered.sort((a, b) => (b.best_smart_score || 0) - (a.best_smart_score || 0));
+            }
+
+            currentResults = filtered;
+            document.getElementById('results-count').textContent = `${filtered.length} Certified Hidden Gems`;
+            document.getElementById('filter-summary').textContent = `≤ ${maxDrive} min drive · ${guestsLabel}`;
+            renderCards(filtered);
+            renderMapMarkers(filtered);
+        }
+
+        function renderCards(items) {
+            const container = document.getElementById('results-list');
+            if (!items.length) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">💎</div>
+                        <h3>No matching Hidden Gems for these filters</h3>
+                        <p>Try increasing the max drive time slider or switching back to "All 12 Dolomite Ski Areas".</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = items.map((g, i) => `
+                <div class="hotel-card" id="card-${i}" onclick="focusGem(${i})">
+                    <div class="card-top">
+                        <div class="hotel-name">💎 ${escapeHtml(g.name)}</div>
+                        <div class="smart-badge">${escapeHtml(g.best_smart_score)}/100 Score</div>
+                    </div>
+                    <div class="card-meta-row">
+                        <span class="meta-pill pill-drive">🚗 ${escapeHtml(g.drive_minutes)} min (${escapeHtml(g.distance_km)} km)</span>
+                        <span class="meta-pill pill-resort">⛷️ ${escapeHtml(g.nearest_resort?.name)}</span>
+                        <span class="meta-pill">📍 ${escapeHtml(g.location_name)}</span>
+                        ${g.is_house ? '<span class="meta-pill pill-kitchen">🍳 Entire Apartment / Kitchen</span>' : '<span class="meta-pill">🏨 Hotel / B&amp;B</span>'}
+                        ${g.score > 0 ? `<span class="meta-pill">⭐ ${escapeHtml(g.score)}/10 (${escapeHtml(g.reviews)})</span>` : ''}
+                        <span class="meta-pill">👥 ${escapeHtml(g.max_guests_seen || 2)}+ guests</span>
+                    </div>
+                    <div class="card-bottom">
+                        <div class="price-box">
+                            <div class="price-total">Est. (${escapeHtml(g.guests_label)}): ${escapeHtml(g.price_formatted)}</div>
+                            <div class="price-per-night">per night (2p base rate: € ${escapeHtml(g.min_price_seen)})</div>
+                        </div>
+                        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                            <button type="button" class="gem-scan-btn" onclick="event.stopPropagation(); toggleDemoAvailability(${Number(g.id)})">
+                                ⚡ Availability Info
+                            </button>
+                            <a href="${escapeHtml(g.tagged_url)}" target="_blank" rel="noopener noreferrer" class="book-btn" onclick="event.stopPropagation()">
+                                View Listing ↗
+                            </a>
+                        </div>
+                    </div>
+                    <div id="gem-info-${Number(g.id)}" class="gem-slots-matrix" style="display:none;">
+                        <div class="gem-slot-row" style="border-color: rgba(56, 189, 248, 0.35); background: rgba(56, 189, 248, 0.08);">
+                            <div class="gem-slot-info">
+                                <span class="gem-slot-dates">⚡ Reverse-Calendar Occupancy Check</span>
+                                <span class="gem-slot-status" style="color:#cbd5e1;">In the full local FastAPI build, clicking this queries Booking.com across 2, 3, 4, or 7-night winter windows for your exact guest count.</span>
+                            </div>
+                            <div class="gem-slot-action">
+                                <a href="${escapeHtml(g.tagged_url)}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()">Check Live ↗</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        window.toggleDemoAvailability = function(gemId) {
+            const el = document.getElementById(`gem-info-${gemId}`);
+            if (!el) return;
+            el.style.display = el.style.display === 'none' ? 'flex' : 'none';
+        };
+
+        function renderMapMarkers(items) {
+            hotelMarkers.forEach(m => { if (m) map.removeLayer(m); });
+            hotelMarkers = new Array(items.length).fill(null);
+            const bounds = [];
+
+            items.forEach((g, idx) => {
+                if (!g.lat || !g.lon) return;
+                const isTop = g.best_smart_score >= 60;
+                const icon = L.divIcon({
+                    className: `custom-hotel-marker ${isTop ? 'top-deal' : ''}`,
+                    html: `${isTop ? '🔥 ' : ''}€ ${escapeHtml(g.est_family_night || g.min_price_seen)}`,
+                    iconSize: [74, 24],
+                    iconAnchor: [37, 12]
+                });
+                const marker = L.marker([g.lat, g.lon], { icon }).addTo(map);
+                marker.bindPopup(`
+                    <div style="font-family: sans-serif; color: #111;">
+                        <strong style="font-size: 14px;">${escapeHtml(g.name)}</strong><br>
+                        <span style="color: #059669; font-weight: bold;">${escapeHtml(g.price_formatted)} / night</span><br>
+                        <span>📍 ${escapeHtml(g.location_name)}</span><br>
+                        <span>🚗 <b>${escapeHtml(g.drive_minutes)} min</b> to ${escapeHtml(g.nearest_resort?.name)}</span><br>
+                        <div style="margin-top:8px;">
+                            <a href="${escapeHtml(g.tagged_url)}" target="_blank" rel="noopener noreferrer" style="color:#0284c7; font-weight:bold;">Open Property &rarr;</a>
+                        </div>
+                    </div>
+                `);
+                marker.on('click', () => focusGem(idx));
+                hotelMarkers[idx] = marker;
+                bounds.push([g.lat, g.lon]);
+            });
+
+            if (bounds.length > 0) {
+                map.fitBounds(bounds, { padding: [50, 50], maxZoom: 12 });
+            }
+        }
+
+        window.focusGem = function(idx) {
+            document.querySelectorAll('.hotel-card').forEach(c => c.classList.remove('highlighted'));
+            const card = document.getElementById(`card-${idx}`);
+            if (card) {
+                card.classList.add('highlighted');
+                card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+            if (hotelMarkers[idx]) {
+                hotelMarkers[idx].openPopup();
+                map.panTo(hotelMarkers[idx].getLatLng());
+            }
+        };
+
+        window.exportResults = function(fmt) {
+            if (!currentResults.length) {
+                alert('No properties to export with current filters.');
+                return;
+            }
+            const dateTag = new Date().toISOString().slice(0, 10);
+            const filename = `alpine_hidden_gems_${dateTag}.${fmt}`;
+            let blob;
+            if (fmt === 'json') {
+                blob = new Blob([JSON.stringify(currentResults, null, 2)], { type: 'application/json;charset=utf-8' });
+            } else {
+                const headers = ['name','location_name','resort_name','drive_minutes','distance_km','score','reviews','is_house','base_2p_eur','est_family_eur','smart_score','max_guests','url'];
+                const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+                const rows = currentResults.map(g => [
+                    g.name, g.location_name, g.nearest_resort?.name || '', g.drive_minutes, g.distance_km,
+                    g.score, g.reviews, Boolean(g.is_house), g.min_price_seen, g.est_family_night,
+                    g.best_smart_score, g.max_guests_seen || 2, g.tagged_url
+                ].map(esc).join(','));
+                blob = new Blob([[headers.join(','), ...rows].join('\n')], { type: 'text/csv;charset=utf-8;' });
+            }
+            const a = document.createElement('a');
+            const objUrl = URL.createObjectURL(blob);
+            a.href = objUrl;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(objUrl);
+        };
+    </script>
+</body>
+</html>
